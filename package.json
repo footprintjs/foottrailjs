@@ -1,0 +1,62 @@
+{
+  "name": "foottrailjs",
+  "version": "0.1.0",
+  "description": "What can be done in an app, and what has happened there, for people and for agents: a foottrace record of each thing that somebody does",
+  "license": "MIT",
+  "author": "Sanjay Krishna Anbalagan <sanjay@footprintjs.dev>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/footprintjs/foottrailjs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/footprintjs/foottrailjs/issues"
+  },
+  "homepage": "https://github.com/footprintjs/foottrailjs#readme",
+  "keywords": [
+    "ai-agents",
+    "tool-calling",
+    "human-in-the-loop",
+    "audit-trail",
+    "provenance",
+    "typescript",
+    "footprintjs"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/",
+    "docs/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --no-warnings --import ./check/limit.mjs --test 'src/**/*.test.ts'",
+    "test:coverage": "node --no-warnings --import ./check/limit.mjs --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/**/*.test.ts' --test-coverage-exclude='src/testing/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'src/**/*.test.ts'",
+    "test:examples": "tsc -p examples/tsconfig.json && node --no-warnings --import ./check/limit.mjs --test 'examples/*.test.ts'",
+    "spec": "node --no-warnings --import ./check/limit.mjs spec/run.ts",
+    "sessions": "node --no-warnings --import ./check/limit.mjs check/sessions.ts",
+    "acts": "node --no-warnings --import ./check/limit.mjs check/acts.ts",
+    "format": "prettier --check .",
+    "check": "npm run format && npm run typecheck && npm run build && npm run test:coverage && npm run test:examples && npm run spec && npm run sessions && npm run acts"
+  },
+  "dependencies": {
+    "foottrace": "^4.6.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.9.0"
+  }
+}

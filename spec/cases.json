@@ -1,0 +1,5833 @@
+[
+  {
+    "case": "a simple walk",
+    "start": {
+      "order": ""
+    },
+    "do": [
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#0",
+        "changes": {
+          "order": "A"
+        }
+      },
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#1",
+        "changes": {
+          "order": "B"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "user", "done"],
+        ["open#1", "user", "done"]
+      ],
+      "states": {
+        "open#0": {
+          "order": "A"
+        },
+        "open#1": {
+          "order": "B"
+        }
+      }
+    }
+  },
+  {
+    "case": "a person, then an agent, and why the voucher is there",
+    "start": {
+      "order": "",
+      "answer": "",
+      "voucher": ""
+    },
+    "do": [
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#0",
+        "changes": {
+          "order": "A",
+          "answer": "No refund"
+        }
+      },
+      {
+        "begin": "note",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "note#1",
+        "changes": {
+          "note": "hello"
+        }
+      },
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": ["answer"]
+      },
+      {
+        "done": "send#2",
+        "changes": {
+          "voucher": 10
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "user", "done"],
+        ["note#1", "user", "done"],
+        ["send#2", "agent", "done"]
+      ],
+      "behind": {
+        "voucher": ["send#2", "open#0"]
+      }
+    }
+  },
+  {
+    "case": "going back is an action like any other, and nothing is lost",
+    "start": {
+      "place": "",
+      "total": 80
+    },
+    "do": [
+      {
+        "begin": "pick",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "pick#0",
+        "changes": {
+          "place": "north",
+          "total": 65
+        }
+      },
+      {
+        "begin": "go-back",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "go-back#1",
+        "changes": {
+          "place": "",
+          "total": 80
+        }
+      },
+      {
+        "begin": "pick",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "pick#2",
+        "changes": {
+          "place": "south",
+          "total": 15
+        }
+      },
+      {
+        "begin": "note",
+        "by": "agent",
+        "reads": ["total"]
+      },
+      {
+        "done": "note#3",
+        "changes": {
+          "note": "only 15"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pick#0", "user", "done"],
+        ["go-back#1", "user", "done"],
+        ["pick#2", "user", "done"],
+        ["note#3", "agent", "done"]
+      ],
+      "states": {
+        "pick#0": {
+          "place": "north",
+          "total": 65
+        },
+        "go-back#1": {
+          "place": "",
+          "total": 80
+        },
+        "note#3": {
+          "place": "south",
+          "total": 15,
+          "note": "only 15"
+        }
+      },
+      "behind": {
+        "note": ["note#3", "pick#2"]
+      }
+    }
+  },
+  {
+    "case": "a slow step used what was there when it began, not what came meanwhile",
+    "start": {
+      "order": "",
+      "voucher": ""
+    },
+    "do": [
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#0",
+        "changes": {
+          "order": "A"
+        }
+      },
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": ["order"]
+      },
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#2",
+        "changes": {
+          "order": "B"
+        }
+      },
+      {
+        "done": "send#1",
+        "changes": {
+          "voucher": "for A"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "user", "done"],
+        ["send#1", "agent", "done"],
+        ["open#2", "user", "done"]
+      ],
+      "behind": {
+        "voucher": ["send#1", "open#0"]
+      }
+    }
+  },
+  {
+    "case": "no answer came: not done and not failed",
+    "start": {
+      "voucher": ""
+    },
+    "do": [
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "noAnswer": "send#0",
+        "why": "The bank did not answer"
+      }
+    ],
+    "then": {
+      "steps": [["send#0", "agent", "no answer"]],
+      "states": {
+        "send#0": {
+          "voucher": ""
+        }
+      }
+    }
+  },
+  {
+    "case": "a hidden value is not in the record",
+    "start": {
+      "card": "4111",
+      "paid": false
+    },
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": ["card"]
+      },
+      {
+        "done": "pay#0",
+        "changes": {
+          "card": "4222",
+          "paid": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "done"]],
+      "states": {
+        "pay#0": {
+          "card": "REDACTED",
+          "paid": true
+        }
+      },
+      "nowhere": ["4111", "4222"]
+    }
+  },
+  {
+    "case": "saved and opened again, it goes on",
+    "start": {
+      "order": ""
+    },
+    "do": [
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#0",
+        "changes": {
+          "order": "A"
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": ["order"]
+      },
+      {
+        "done": "send#1",
+        "changes": {
+          "sent": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "user", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "entries": ["open#0", "send#1"],
+      "behind": {
+        "sent": ["send#1", "open#0"]
+      },
+      "states": {
+        "send#1": {
+          "order": "A",
+          "sent": true
+        }
+      }
+    }
+  },
+  {
+    "case": "a slow step puts a value back that another one had changed",
+    "start": {
+      "seat": "free",
+      "y": 0
+    },
+    "do": [
+      {
+        "begin": "slow",
+        "by": "agent",
+        "reads": ["y"]
+      },
+      {
+        "begin": "take",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "take#1",
+        "changes": {
+          "seat": "taken"
+        }
+      },
+      {
+        "done": "slow#0",
+        "changes": {
+          "seat": "free"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["slow#0", "agent", "done"],
+        ["take#1", "user", "done"]
+      ],
+      "states": {
+        "take#1": {
+          "seat": "taken",
+          "y": 0
+        },
+        "slow#0": {
+          "seat": "free",
+          "y": 0
+        }
+      },
+      "behind": {
+        "seat": ["slow#0"]
+      }
+    }
+  },
+  {
+    "case": "a number is never used twice, also after opening a file",
+    "start": {
+      "x": 0
+    },
+    "do": [
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "done": "send#1",
+        "changes": {
+          "x": 1
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["send#0", "agent", "no answer"],
+        ["send#1", "agent", "done"]
+      ],
+      "entries": ["send#0", "send#1"]
+    }
+  },
+  {
+    "case": "what a step takes from its state is a read, dated to its beginning",
+    "start": {
+      "order": "",
+      "voucher": ""
+    },
+    "do": [
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#0",
+        "changes": {
+          "order": "A"
+        }
+      },
+      {
+        "begin": "send",
+        "by": "agent"
+      },
+      {
+        "begin": "open",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "open#2",
+        "changes": {
+          "order": "B"
+        }
+      },
+      {
+        "takes": "order",
+        "from": "send#1",
+        "finds": "A"
+      },
+      {
+        "done": "send#1",
+        "changes": {
+          "voucher": "for A"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "user", "done"],
+        ["send#1", "agent", "done"],
+        ["open#2", "user", "done"]
+      ],
+      "says": {
+        "send#1": {
+          "reads": ["order"],
+          "incomplete": ["reads"]
+        }
+      },
+      "behind": {
+        "voucher": ["send#1", "open#0"]
+      }
+    }
+  },
+  {
+    "case": "a hidden name is hidden in a list, in an object, behind a key with a dot, and as a part of a name",
+    "start": {
+      "people.mail": "S3CRET",
+      "mail.first": "S3CRET",
+      "people": [
+        {
+          "name": "Ann",
+          "mail": "S3CRET"
+        }
+      ],
+      "users": {
+        "ann@home.com": {
+          "card": "S3CRET"
+        }
+      }
+    },
+    "redact": ["mail", "card"],
+    "do": [
+      {
+        "begin": "add",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "add#0",
+        "changes": {
+          "people": [
+            {
+              "name": "Ann",
+              "mail": "S3CRET"
+            },
+            {
+              "name": "Bo",
+              "mail": "S3CRET"
+            }
+          ],
+          "users": {
+            "ann@home.com": {
+              "card": "S3CRET",
+              "n": 1
+            }
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["add#0", "user", "done"]],
+      "nowhere": ["S3CRET"]
+    }
+  },
+  {
+    "case": "what is said when a step begins: a bare text is left out when anything is hidden",
+    "start": {},
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": [],
+        "input": "S3CRET",
+        "about": {
+          "card": "S3CRET",
+          "shop": 1
+        }
+      },
+      {
+        "done": "pay#0",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "done"]],
+      "says": {
+        "pay#0": {
+          "about": {
+            "card": "REDACTED",
+            "shop": 1
+          },
+          "unseen": ["input"]
+        }
+      },
+      "nowhere": ["S3CRET"]
+    }
+  },
+  {
+    "case": "only what nobody did may be called outside",
+    "start": {},
+    "do": [
+      {
+        "begin": "outside",
+        "by": "user",
+        "refused": true
+      },
+      {
+        "begin": "outside",
+        "by": "unknown",
+        "reads": []
+      },
+      {
+        "done": "outside#0",
+        "changes": {
+          "x": 1
+        }
+      }
+    ],
+    "then": {
+      "steps": [["outside#0", "unknown", "done"]]
+    }
+  },
+  {
+    "case": "a file of another version is refused",
+    "start": {},
+    "do": [
+      {
+        "begin": "a",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "a#0",
+        "changes": {
+          "x": 1
+        }
+      },
+      {
+        "saveAndOpen": true,
+        "changed": {
+          "foottrail": 2
+        },
+        "refused": true
+      }
+    ],
+    "then": {
+      "steps": [["a#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "a step that broke keeps what it had changed, and says why",
+    "start": {
+      "asked": false
+    },
+    "do": [
+      {
+        "begin": "pay",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "failed": "pay#0",
+        "why": "The bank said no",
+        "changes": {
+          "asked": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "agent", "failed"]],
+      "says": {
+        "pay#0": {
+          "why": "The bank said no",
+          "incomplete": null
+        }
+      },
+      "states": {
+        "pay#0": {
+          "asked": true
+        }
+      }
+    }
+  },
+  {
+    "case": "when something is hidden, the text of an error is not kept",
+    "start": {},
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "pay",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "failed": "pay#0",
+        "why": "No such card S3CRET"
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "agent", "failed"]],
+      "nowhere": ["S3CRET"]
+    }
+  },
+  {
+    "case": "list: a failure can be a thing with a name of its own, and that is not told either",
+    "start": {},
+    "redact": ["name"],
+    "do": [
+      {
+        "add": "invite",
+        "does": "Invites somebody",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "invite",
+        "by": "agent",
+        "tells": {
+          "failed": {
+            "status": 409,
+            "name": "Ann Smith"
+          },
+          "changes": {}
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "invite#0",
+          "why": "It broke, and did not say why.",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [["invite#0", "agent", "failed"]],
+      "nowhere": ["Ann"]
+    }
+  },
+  {
+    "case": "two steps that overlap add to one list, and each thing is there once",
+    "start": {
+      "cart": ["a"]
+    },
+    "do": [
+      {
+        "begin": "slow",
+        "by": "agent",
+        "reads": ["cart"]
+      },
+      {
+        "begin": "quick",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "quick#1",
+        "changes": {
+          "cart": ["a", "b"]
+        }
+      },
+      {
+        "done": "slow#0",
+        "changes": {
+          "cart": ["a", "b", "c"]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["slow#0", "agent", "done"],
+        ["quick#1", "user", "done"]
+      ],
+      "states": {
+        "quick#1": {
+          "cart": ["a", "b"]
+        },
+        "slow#0": {
+          "cart": ["a", "b", "c"]
+        }
+      }
+    }
+  },
+  {
+    "case": "a value that is taken away is not there any more",
+    "start": {
+      "order": "A",
+      "note": "hello"
+    },
+    "do": [
+      {
+        "begin": "clear",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "clear#0",
+        "changes": {
+          "order": ""
+        },
+        "takesAway": ["note"]
+      }
+    ],
+    "then": {
+      "steps": [["clear#0", "user", "done"]],
+      "states": {
+        "clear#0": {
+          "order": ""
+        }
+      }
+    }
+  },
+  {
+    "case": "after opening, a hidden value is missing: the word for it is not given out",
+    "start": {
+      "card": "4111",
+      "n": 1
+    },
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "look",
+        "by": "user"
+      },
+      {
+        "takes": "card",
+        "from": "look#0",
+        "finds": "4111"
+      },
+      {
+        "done": "look#0",
+        "changes": {
+          "n": 2
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "look",
+        "by": "user"
+      },
+      {
+        "takes": "card",
+        "from": "look#1",
+        "findsNothing": true
+      },
+      {
+        "takes": "n",
+        "from": "look#1",
+        "finds": 2
+      },
+      {
+        "done": "look#1",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [
+        ["look#0", "user", "done"],
+        ["look#1", "user", "done"]
+      ],
+      "says": {
+        "look#1": {
+          "reads": ["card", "n"]
+        }
+      },
+      "nowhere": ["4111"]
+    }
+  },
+  {
+    "case": "who acts for whom, and in which run",
+    "start": {},
+    "do": [
+      {
+        "begin": "send",
+        "by": {
+          "kind": "agent",
+          "id": "helper",
+          "run": "r1",
+          "call": "c2",
+          "for": "user"
+        },
+        "reads": []
+      },
+      {
+        "done": "send#0",
+        "changes": {}
+      },
+      {
+        "begin": "send",
+        "by": "robot",
+        "refused": true
+      }
+    ],
+    "then": {
+      "steps": [["send#0", "agent", "done"]],
+      "says": {
+        "send#0": {
+          "by": {
+            "kind": "agent",
+            "id": "helper",
+            "run": "r1",
+            "call": "c2",
+            "for": {
+              "kind": "user",
+              "saidBy": "app"
+            },
+            "saidBy": "app"
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "the last end counts, and what lands later leaves the end as it was",
+    "start": {},
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "pay#0",
+        "changes": {
+          "paid": true
+        }
+      },
+      {
+        "landed": "pay#0",
+        "changes": {
+          "receipt": 7
+        }
+      },
+      {
+        "failed": "pay#0",
+        "why": "taken back",
+        "changes": {
+          "paid": false
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "failed"]],
+      "entries": ["pay#0", "pay#1", "pay#2"],
+      "says": {
+        "pay#0": {
+          "why": "taken back",
+          "changed": ["paid", "receipt"]
+        }
+      },
+      "states": {
+        "pay#0": {
+          "paid": true
+        },
+        "pay#1": {
+          "paid": true,
+          "receipt": 7
+        },
+        "pay#2": {
+          "paid": false,
+          "receipt": 7
+        }
+      }
+    }
+  },
+  {
+    "case": "a name with a dot is a name like any other",
+    "start": {},
+    "do": [
+      {
+        "begin": "sign-in",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "sign-in#0",
+        "changes": {
+          "owner.mail": "a@b"
+        }
+      },
+      {
+        "begin": "send",
+        "by": "agent",
+        "reads": ["owner.mail"]
+      },
+      {
+        "done": "send#1",
+        "changes": {
+          "sent": 1
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["sign-in#0", "user", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "says": {
+        "send#1": {
+          "reads": ["owner.mail"]
+        }
+      },
+      "behind": {
+        "sent": ["send#1", "sign-in#0"]
+      }
+    }
+  },
+  {
+    "case": "a hidden name is hidden in what is said beside a step too",
+    "start": {},
+    "redact": ["mail"],
+    "do": [
+      {
+        "begin": "mail",
+        "by": "user",
+        "reads": [],
+        "input": {
+          "to": {
+            "mail": "S3CRET"
+          }
+        },
+        "about": {
+          "mail": "S3CRET",
+          "page": 1
+        }
+      },
+      {
+        "done": "mail#0",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [["mail#0", "user", "done"]],
+      "says": {
+        "mail#0": {
+          "input": {
+            "to": {
+              "mail": "REDACTED"
+            }
+          },
+          "about": {
+            "mail": "REDACTED",
+            "page": 1
+          }
+        }
+      },
+      "nowhere": ["S3CRET"]
+    }
+  },
+  {
+    "case": "after opening a file, a value with something hidden in it is not given out",
+    "start": {},
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "load",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "load#0",
+        "changes": {
+          "people": [
+            {
+              "name": "Ann",
+              "card": "4111"
+            }
+          ],
+          "n": 1
+        }
+      },
+      {
+        "begin": "look",
+        "by": "user"
+      },
+      {
+        "takes": "people",
+        "from": "look#1",
+        "finds": [
+          {
+            "name": "Ann",
+            "card": "4111"
+          }
+        ]
+      },
+      {
+        "done": "look#1",
+        "changes": {}
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "look",
+        "by": "user"
+      },
+      {
+        "takes": "people",
+        "from": "look#2",
+        "findsNothing": true
+      },
+      {
+        "takes": "n",
+        "from": "look#2",
+        "finds": 1
+      },
+      {
+        "done": "look#2",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [
+        ["load#0", "user", "done"],
+        ["look#1", "user", "done"],
+        ["look#2", "user", "done"]
+      ],
+      "states": {
+        "load#0": {
+          "people": [
+            {
+              "name": "Ann",
+              "card": "REDACTED"
+            }
+          ],
+          "n": 1
+        }
+      },
+      "nowhere": ["4111"]
+    }
+  },
+  {
+    "case": "a way to a place is refused as a hidden name, as it would hide nothing",
+    "start": {},
+    "redact": ["owner.mail"],
+    "refused": true
+  },
+  {
+    "case": "a pattern is refused as a hidden name",
+    "start": {},
+    "redact": ["card*"],
+    "refused": true
+  },
+  {
+    "case": "a step that says something more than once has one row, and one entry for each word",
+    "start": {},
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "landed": "pay#0",
+        "changes": {
+          "order": "paid"
+        }
+      },
+      {
+        "begin": "look",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "look#1",
+        "changes": {
+          "page": 2
+        }
+      },
+      {
+        "landed": "pay#0",
+        "changes": {
+          "receipt": 7
+        }
+      },
+      {
+        "failed": "pay#0",
+        "why": "cut"
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "user", "failed"],
+        ["look#1", "user", "done"]
+      ],
+      "says": {
+        "pay#0": {
+          "why": "cut",
+          "changed": ["order", "receipt"],
+          "entries": ["pay#0", "pay#2", "pay#3"],
+          "incomplete": ["changed"]
+        }
+      },
+      "states": {
+        "pay#0": {
+          "order": "paid"
+        },
+        "pay#2": {
+          "order": "paid",
+          "page": 2,
+          "receipt": 7
+        }
+      },
+      "entries": ["pay#0", "look#1", "pay#2", "pay#3"]
+    }
+  },
+  {
+    "case": "what the app names has changed, also when the value is the same again, and the way back leads to who gave it first",
+    "start": {},
+    "do": [
+      {
+        "begin": "mail",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "mail#0",
+        "changes": {
+          "sent": true
+        }
+      },
+      {
+        "begin": "mail",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "done": "mail#1",
+        "changes": {
+          "sent": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["mail#0", "user", "done"],
+        ["mail#1", "agent", "done"]
+      ],
+      "entries": ["mail#0", "mail#1"],
+      "says": {
+        "mail#1": {
+          "changed": ["sent"],
+          "incomplete": null
+        }
+      },
+      "behind": {
+        "sent": ["mail#0"]
+      }
+    }
+  },
+  {
+    "case": "nothing more has changed: that does not say what nobody has said before",
+    "start": {},
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "pay#0"
+      },
+      {
+        "failed": "pay#0",
+        "why": "taken back",
+        "changes": {}
+      },
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "pay#2"
+      },
+      {
+        "failed": "pay#2",
+        "why": "taken back",
+        "changes": {
+          "paid": false
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "user", "failed"],
+        ["pay#2", "user", "failed"]
+      ],
+      "says": {
+        "pay#0": {
+          "changed": [],
+          "incomplete": ["changed"]
+        },
+        "pay#2": {
+          "changed": ["paid"],
+          "incomplete": null
+        }
+      }
+    }
+  },
+  {
+    "case": "a name that no record can hold is named and not lost without a word, and nobody is shown an old value of it",
+    "start": {
+      "prototype": "v1",
+      "approved": "v1"
+    },
+    "do": [
+      {
+        "begin": "change",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "change#0",
+        "changes": {
+          "prototype": "v2",
+          "draft": 2
+        }
+      }
+    ],
+    "then": {
+      "steps": [["change#0", "user", "done"]],
+      "says": {
+        "change#0": {
+          "changed": ["draft", "prototype"],
+          "unseen": ["prototype"],
+          "incomplete": null
+        }
+      },
+      "states": {
+        "change#0": {
+          "approved": "v1",
+          "draft": 2
+        }
+      },
+      "nowhere": ["v2"]
+    }
+  },
+  {
+    "case": "a late landing comes from what the step read when it began",
+    "start": {},
+    "do": [
+      {
+        "begin": "choose",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "choose#0",
+        "changes": {
+          "order": "A"
+        }
+      },
+      {
+        "begin": "send",
+        "by": "user",
+        "reads": ["order"]
+      },
+      {
+        "begin": "choose",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "choose#2",
+        "changes": {
+          "order": "B"
+        }
+      },
+      {
+        "landed": "send#1",
+        "changes": {
+          "sent": "A"
+        }
+      },
+      {
+        "landed": "send#1",
+        "changes": {
+          "mail": "A"
+        }
+      },
+      {
+        "done": "send#1",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["send#1", "user", "done"],
+        ["choose#2", "user", "done"]
+      ],
+      "behind": {
+        "sent": ["send#1", "choose#0"],
+        "mail": ["send#3", "choose#0"]
+      },
+      "entries": ["choose#0", "choose#2", "send#1", "send#3", "send#4"]
+    }
+  },
+  {
+    "case": "saved while a step is at work: what it has said stands, and nobody will hear how it ended",
+    "start": {},
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "landed": "pay#0",
+        "changes": {
+          "a": 1
+        }
+      },
+      {
+        "landed": "pay#0",
+        "changes": {
+          "b": 1
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "look",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "look#3"
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "user", "no answer"],
+        ["look#3", "user", "done"]
+      ],
+      "says": {
+        "pay#0": {
+          "why": "The trail was closed while this was at work.",
+          "changed": ["a", "b"],
+          "incomplete": ["changed", "reads"]
+        }
+      },
+      "states": {
+        "look#3": {
+          "a": 1,
+          "b": 1
+        }
+      },
+      "entries": ["pay#0", "pay#1", "pay#2", "look#3"]
+    }
+  },
+  {
+    "case": "what a step looks at after it has said something counts too",
+    "start": {
+      "order": "A"
+    },
+    "do": [
+      {
+        "begin": "send",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "landed": "send#0",
+        "changes": {
+          "sent": true
+        }
+      },
+      {
+        "takes": "order",
+        "from": "send#0",
+        "finds": "A"
+      },
+      {
+        "done": "send#0",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [["send#0", "user", "done"]],
+      "says": {
+        "send#0": {
+          "reads": ["order"]
+        }
+      },
+      "entries": ["send#0", "send#1"]
+    }
+  },
+  {
+    "case": "a name can hide all that is said to a step",
+    "start": {},
+    "redact": ["input"],
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": [],
+        "input": {
+          "card": "4111"
+        },
+        "about": {
+          "shop": 1
+        }
+      },
+      {
+        "done": "pay#0",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "done"]],
+      "says": {
+        "pay#0": {
+          "input": "REDACTED",
+          "about": {
+            "shop": 1
+          }
+        }
+      },
+      "nowhere": ["4111"]
+    }
+  },
+  {
+    "case": "a hidden list that grows is saved and opened like any other",
+    "start": {
+      "cards": []
+    },
+    "redact": ["cards"],
+    "do": [
+      {
+        "begin": "add",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "add#0",
+        "changes": {
+          "cards": ["4111"]
+        }
+      },
+      {
+        "begin": "add",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "add#1",
+        "changes": {
+          "cards": ["4111", "4222"]
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "look",
+        "by": "user"
+      },
+      {
+        "takes": "cards",
+        "from": "look#2",
+        "findsNothing": true
+      },
+      {
+        "done": "look#2",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [
+        ["add#0", "user", "done"],
+        ["add#1", "user", "done"],
+        ["look#2", "user", "done"]
+      ],
+      "states": {
+        "add#1": {
+          "cards": "REDACTED"
+        }
+      },
+      "nowhere": ["4111", "4222"]
+    }
+  },
+  {
+    "case": "a hidden name that is taken away is gone, also in the file",
+    "start": {
+      "order": "A-17"
+    },
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "type",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "type#0",
+        "changes": {
+          "card": "4111"
+        }
+      },
+      {
+        "begin": "forget",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "forget#1",
+        "takesAway": ["card"]
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "begin": "look",
+        "by": "agent",
+        "reads": []
+      },
+      {
+        "takes": "card",
+        "from": "look#2",
+        "findsNothing": true
+      },
+      {
+        "done": "look#2",
+        "changes": {}
+      }
+    ],
+    "then": {
+      "steps": [
+        ["type#0", "user", "done"],
+        ["forget#1", "user", "done"],
+        ["look#2", "agent", "done"]
+      ],
+      "states": {
+        "type#0": {
+          "order": "A-17",
+          "card": "REDACTED"
+        },
+        "forget#1": {
+          "order": "A-17"
+        },
+        "look#2": {
+          "order": "A-17"
+        }
+      },
+      "nowhere": ["4111"],
+      "says": {
+        "look#2": {
+          "reads": ["card"]
+        }
+      }
+    }
+  },
+  {
+    "case": "a hidden value with which somebody looks something up stands nowhere",
+    "start": {
+      "blocked": ["5500"]
+    },
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": [],
+        "input": {
+          "card": "4111"
+        }
+      },
+      {
+        "takes": "4111",
+        "from": "pay#0",
+        "findsNothing": true
+      },
+      {
+        "takes": "blocked",
+        "from": "pay#0",
+        "finds": ["5500"]
+      },
+      {
+        "done": "pay#0",
+        "changes": {
+          "paid": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "done"]],
+      "says": {
+        "pay#0": {
+          "reads": ["blocked"],
+          "input": {
+            "card": "REDACTED"
+          }
+        }
+      },
+      "behind": {
+        "paid": ["pay#0"]
+      },
+      "nowhere": ["4111"]
+    }
+  },
+  {
+    "case": "a look at a name that was never there is no read",
+    "start": {},
+    "do": [
+      {
+        "begin": "pay",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "takes": "voucher",
+        "from": "pay#0",
+        "findsNothing": true
+      },
+      {
+        "done": "pay#0",
+        "changes": {
+          "paid": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "done"]],
+      "says": {
+        "pay#0": {
+          "reads": []
+        }
+      }
+    }
+  },
+  {
+    "case": "list: one action, pressed by a person and asked for by an agent",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        },
+        "input": {
+          "id": "o1"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#0"]
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "input": {
+          "to": "mail"
+        },
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "says": {
+        "send#1": {
+          "does": "Sends the chosen order",
+          "input": {
+            "to": "mail"
+          },
+          "incomplete": null
+        }
+      },
+      "states": {
+        "send#1": {
+          "order": "o1",
+          "sent": true
+        }
+      },
+      "behind": {
+        "sent": ["send#1", "choose#0"]
+      }
+    }
+  },
+  {
+    "case": "list: an agent has to look first, also when nothing has happened yet, and for what fits at any time",
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the mail",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "add": "print",
+        "does": "Prints",
+        "anyTime": true
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "ask": "print",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#0",
+          "changed": "no"
+        }
+      },
+      {
+        "ask": "send",
+        "by": {
+          "kind": "agent",
+          "id": "another"
+        },
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [["send#0", "agent", "done"]],
+      "refusals": [
+        ["send", "agent", "gone on", "You have not seen how things are now. Look first."],
+        ["print", "agent", "gone on", "You have not seen how things are now. Look first."],
+        ["send", "agent", "gone on", "You have not seen how things are now. Look first."]
+      ]
+    }
+  },
+  {
+    "case": "list: a person is never stopped, and what was missing stands beside the step",
+    "start": {},
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "press": "send",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["send#0", "user", "done"]],
+      "says": {
+        "send#0": {
+          "against": ["Choose an order first"],
+          "reads": ["order"]
+        }
+      },
+      "states": {
+        "send#0": {
+          "sent": true
+        }
+      }
+    }
+  },
+  {
+    "case": "list: an agent is refused, nothing is written, and no number is used",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "not now",
+          "why": ["Choose an order first"]
+        }
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["choose#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "list: an agent hears which names there are, and what is not here",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "print",
+        "does": "Prints",
+        "nothingToRun": true
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "chose",
+        "by": "agent",
+        "hears": {
+          "refused": "no such action",
+          "why": ["There is: choose, print."]
+        }
+      },
+      {
+        "ask": "print",
+        "by": "agent",
+        "hears": {
+          "refused": "not now",
+          "why": ["The app has nothing to run for it now."]
+        }
+      }
+    ],
+    "then": {
+      "steps": []
+    }
+  },
+  {
+    "case": "list: the screen has gone on since the agent looked",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#0"]
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o2"
+          }
+        }
+      },
+      {
+        "ask": "choose",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#1"]
+      },
+      {
+        "ask": "choose",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "order": "o3"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "choose#2",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["choose#1", "user", "done"],
+        ["choose#2", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: an offer says what is missing, and takes no step",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "add": "print",
+        "does": "Prints",
+        "nothingToRun": true
+      },
+      {
+        "offers": "agent",
+        "hears": [
+          ["choose", "fits"],
+          ["send", "not now", "Choose an order first"],
+          ["print", "not now", "The app has nothing to run for it now."]
+        ]
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      },
+      {
+        "offers": "agent",
+        "hears": [
+          ["choose", "fits"],
+          ["send", "fits"],
+          ["print", "not now", "The app has nothing to run for it now."]
+        ]
+      }
+    ],
+    "then": {
+      "steps": [["choose#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "list: what the check looked at is on the way back",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "needs": {
+          "order": "no order"
+        }
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      },
+      {
+        "press": "pay",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "paid": true
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["pay#1", "user", "done"]
+      ],
+      "behind": {
+        "paid": ["pay#1", "choose#0"]
+      }
+    }
+  },
+  {
+    "case": "list: the app itself refuses, in its own words, and nothing is written",
+    "start": {},
+    "do": [
+      {
+        "add": "pick",
+        "does": "Picks",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pick",
+        "by": "agent",
+        "tells": {
+          "refused": {
+            "code": "needs-column",
+            "nearest": ["day"]
+          }
+        },
+        "hears": {
+          "refused": "by the app",
+          "why": [
+            {
+              "code": "needs-column",
+              "nearest": ["day"]
+            }
+          ]
+        }
+      },
+      {
+        "press": "pick",
+        "by": "user",
+        "tells": {
+          "refused": "locked"
+        }
+      },
+      {
+        "press": "pick",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "pick": "Sat"
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pick#2", "user", "done"]]
+    }
+  },
+  {
+    "case": "list: it breaks, and nobody knows how it ended",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "does": "Saves",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "throws": "full",
+        "hears": {
+          "ended": "failed",
+          "step": "save#0",
+          "why": "full",
+          "changed": "not known"
+        }
+      },
+      {
+        "press": "save",
+        "by": "user",
+        "throws": "full"
+      },
+      {
+        "look": "agent",
+        "finds": ["save#0", "save#1"]
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "noAnswer": "The line was cut."
+        },
+        "hears": {
+          "ended": "no answer",
+          "step": "save#2",
+          "why": "The line was cut.",
+          "changed": "not known"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["save#0", "agent", "failed"],
+        ["save#1", "user", "failed"],
+        ["save#2", "agent", "no answer"]
+      ],
+      "says": {
+        "save#1": {
+          "why": "full"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: when nobody says what changed, the record does not say nothing",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "does": "Saves",
+        "reads": []
+      },
+      {
+        "press": "save",
+        "by": "user"
+      },
+      {
+        "press": "save",
+        "by": "user",
+        "tells": {
+          "changes": {}
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["save#0", "user", "done"],
+        ["save#1", "user", "done"]
+      ],
+      "says": {
+        "save#0": {
+          "incomplete": ["changed"]
+        },
+        "save#1": {}
+      }
+    }
+  },
+  {
+    "case": "list: two at once, and each keeps the state that it began with",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "open",
+        "does": "Opens the chosen order",
+        "reads": ["order"]
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#0"]
+      },
+      {
+        "ask": "open",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o2"
+          }
+        }
+      },
+      {
+        "press": "open",
+        "by": "user",
+        "waits": true
+      },
+      {
+        "answers": "open#3",
+        "tells": {
+          "changes": {
+            "second": "o2"
+          }
+        }
+      },
+      {
+        "answers": "open#1",
+        "tells": {
+          "changes": {
+            "first": "o1"
+          },
+          "say": "opened"
+        },
+        "hears": {
+          "ended": "done",
+          "step": "open#1",
+          "say": "opened",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["open#1", "agent", "done"],
+        ["choose#2", "user", "done"],
+        ["open#3", "user", "done"]
+      ],
+      "behind": {
+        "first": ["open#1", "choose#0"],
+        "second": ["open#3", "choose#2"]
+      }
+    }
+  },
+  {
+    "case": "list: one press is one step, however much it changes",
+    "start": {
+      "bars": "Sat",
+      "dots": [1, 2],
+      "lines": 3
+    },
+    "do": [
+      {
+        "add": "clear",
+        "does": "Clears all picks",
+        "reads": []
+      },
+      {
+        "press": "clear",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "bars": null,
+            "dots": null,
+            "lines": null
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["clear#0", "user", "done"]],
+      "states": {
+        "clear#0": {
+          "bars": null,
+          "dots": null,
+          "lines": null
+        }
+      }
+    }
+  },
+  {
+    "case": "list: a click that the list was not asked for stands before the next press",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "happens": "choose",
+        "by": "user",
+        "input": {
+          "id": "o7"
+        },
+        "reads": [],
+        "changes": {
+          "order": "o7"
+        }
+      },
+      {
+        "happens": "zoom",
+        "by": "user"
+      },
+      {
+        "press": "send",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["zoom#1", "user", "done"],
+        ["send#2", "user", "done"]
+      ],
+      "says": {
+        "zoom#1": {
+          "incomplete": ["changed", "reads"]
+        }
+      },
+      "behind": {
+        "sent": ["send#2", "choose#0"]
+      }
+    }
+  },
+  {
+    "case": "list: an agent that did not see such a click is refused",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#0"]
+      },
+      {
+        "happens": "choose",
+        "by": "user",
+        "reads": [],
+        "changes": {
+          "order": "o7"
+        }
+      },
+      {
+        "ask": "choose",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["choose#1", "user", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: the newest with a name speaks, a button keeps its own, and the one before it speaks again",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "as": "old",
+        "does": "Saves the page",
+        "reads": []
+      },
+      {
+        "add": "save",
+        "as": "young",
+        "does": "Saves the row",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "save#0",
+          "changed": "no"
+        }
+      },
+      {
+        "press": "old",
+        "by": "user",
+        "tells": {
+          "changes": {}
+        }
+      },
+      {
+        "remove": "young"
+      },
+      {
+        "look": "agent",
+        "finds": ["save#0", "save#1"]
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "save#2",
+          "changed": "no"
+        }
+      },
+      {
+        "press": "young",
+        "by": "user",
+        "tells": {
+          "changes": {}
+        }
+      },
+      {
+        "remove": "old"
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "hears": {
+          "refused": "no such action",
+          "why": ["There is: none."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["save#0", "agent", "done"],
+        ["save#1", "user", "done"],
+        ["save#2", "agent", "done"],
+        ["save#3", "user", "done"]
+      ],
+      "says": {
+        "save#0": {
+          "does": "Saves the row"
+        },
+        "save#1": {
+          "does": "Saves the page"
+        },
+        "save#2": {
+          "does": "Saves the page"
+        },
+        "save#3": {
+          "does": "Saves the row"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: an agent gets what it was offered, and not what stands under the same name now",
+    "start": {},
+    "do": [
+      {
+        "add": "archive",
+        "as": "A-17",
+        "does": "Archives A-17",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "look": "agent",
+        "finds": [],
+        "offers": [["archive", "fits"]]
+      },
+      {
+        "add": "archive",
+        "as": "B-20",
+        "does": "Archives B-20",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "ask": "archive",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "remove": "B-20"
+      },
+      {
+        "ask": "archive",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "archive#0",
+          "changed": "no"
+        }
+      },
+      {
+        "remove": "A-17"
+      },
+      {
+        "add": "archive",
+        "as": "A-17",
+        "does": "Archives A-17",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "ask": "archive",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["archive#0"],
+        "offers": [["archive", "fits"]]
+      },
+      {
+        "ask": "archive",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "archive#1",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["archive#0", "agent", "done"],
+        ["archive#1", "agent", "done"]
+      ],
+      "says": {
+        "archive#0": {
+          "does": "Archives A-17"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: a yes is for the window that has asked, and not for another one with the same question",
+    "start": {},
+    "do": [
+      {
+        "add": "delete",
+        "as": "A-17",
+        "does": "Deletes A-17",
+        "reads": [],
+        "writes": [],
+        "question": "Delete it?"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "delete",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Delete it?"]
+        }
+      },
+      {
+        "add": "delete",
+        "as": "B-20",
+        "does": "Deletes B-20",
+        "reads": [],
+        "writes": [],
+        "question": "Delete it?"
+      },
+      {
+        "yes": "user",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "delete",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Delete it?"]
+        }
+      },
+      {
+        "remove": "B-20"
+      },
+      {
+        "yes": "user",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "delete",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Delete it?"]
+        }
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "delete#0",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [["delete#0", "agent", "done"]],
+      "says": {
+        "delete#0": {
+          "does": "Deletes A-17"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: what is hidden is hidden from an agent, and beside the step",
+    "start": {},
+    "redact": ["card"],
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "needs": {
+          "order": {
+            "card": "4111",
+            "sum": 3
+          }
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "hears": {
+          "refused": "not now",
+          "why": [
+            {
+              "card": "REDACTED",
+              "sum": 3
+            }
+          ]
+        }
+      },
+      {
+        "press": "pay",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": {
+              "card": "4111",
+              "id": 7
+            }
+          }
+        },
+        "input": {
+          "card": "4111"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["pay#0"],
+        "state": {
+          "order": {
+            "card": "REDACTED",
+            "id": 7
+          }
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "changes": {},
+          "say": {
+            "card": "4111",
+            "id": 7
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#1",
+          "say": {
+            "card": "REDACTED",
+            "id": 7
+          },
+          "changed": "no"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "changes": {},
+          "say": "Paid"
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#2",
+          "changed": "no",
+          "say": "Paid"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "user", "done"],
+        ["pay#1", "agent", "done"],
+        ["pay#2", "agent", "done"]
+      ],
+      "says": {
+        "pay#0": {
+          "against": [
+            {
+              "card": "REDACTED",
+              "sum": 3
+            }
+          ]
+        }
+      },
+      "nowhere": ["4111"]
+    }
+  },
+  {
+    "case": "list: saved and opened, the same actions go on with the same trail, and an agent has to look first",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "o1"
+          }
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#0"]
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "behind": {
+        "sent": ["send#1", "choose#0"]
+      }
+    }
+  },
+  {
+    "case": "list: the app sees that the offer is too old, and its own words reach the agent and the listeners once",
+    "start": {},
+    "do": [
+      {
+        "add": "pick",
+        "does": "Picks",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pick",
+        "by": "agent",
+        "tells": {
+          "refused": {
+            "code": "stale-offer",
+            "detail": "The page has moved since."
+          }
+        },
+        "hears": {
+          "refused": "by the app",
+          "why": [
+            {
+              "code": "stale-offer",
+              "detail": "The page has moved since."
+            }
+          ]
+        }
+      },
+      {
+        "ask": "prick",
+        "by": "agent",
+        "hears": {
+          "refused": "no such action",
+          "why": ["There is: pick."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [],
+      "refusals": [
+        [
+          "pick",
+          "agent",
+          "by the app",
+          {
+            "code": "stale-offer",
+            "detail": "The page has moved since."
+          }
+        ],
+        ["prick", "agent", "no such action", "There is: pick."]
+      ]
+    }
+  },
+  {
+    "case": "list: two are at work at the same time, and the app lets one of them through",
+    "start": {},
+    "do": [
+      {
+        "add": "pick",
+        "does": "Picks",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pick",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "look": "agent",
+        "finds": ["pick#0"]
+      },
+      {
+        "ask": "pick",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "answers": "pick#0",
+        "tells": {
+          "changes": {
+            "pick": "Sat"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pick#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "answers": "pick#1",
+        "tells": {
+          "refused": {
+            "code": "stale-offer",
+            "detail": "The page has moved since."
+          }
+        },
+        "hears": {
+          "refused": "by the app",
+          "why": [
+            {
+              "code": "stale-offer",
+              "detail": "The page has moved since."
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pick#0", "agent", "done"]],
+      "refusals": [
+        [
+          "pick",
+          "agent",
+          "by the app",
+          {
+            "code": "stale-offer",
+            "detail": "The page has moved since."
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "case": "list: one press that lands several things in the app is one step, which holds them in their order",
+    "start": {},
+    "do": [
+      {
+        "add": "open picture",
+        "does": "Opens a saved picture",
+        "reads": []
+      },
+      {
+        "press": "open picture",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "landed": ["s4", "s5", "s6"]
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["open picture#0", "user", "done"]],
+      "states": {
+        "open picture#0": {
+          "landed": ["s4", "s5", "s6"]
+        }
+      }
+    }
+  },
+  {
+    "case": "list: who did it, who asked for it, and that nobody knows who asked",
+    "start": {},
+    "do": [
+      {
+        "add": "pick",
+        "does": "Picks",
+        "reads": []
+      },
+      {
+        "look": {
+          "kind": "agent",
+          "for": "user"
+        },
+        "finds": []
+      },
+      {
+        "press": "pick",
+        "by": "user",
+        "tells": {
+          "changes": {}
+        }
+      },
+      {
+        "press": "pick",
+        "by": {
+          "kind": "user",
+          "for": "agent"
+        },
+        "tells": {
+          "changes": {}
+        }
+      },
+      {
+        "press": "pick",
+        "by": {
+          "kind": "system",
+          "for": "user"
+        },
+        "tells": {
+          "changes": {}
+        }
+      },
+      {
+        "press": "pick",
+        "by": {
+          "kind": "system",
+          "for": "unknown"
+        },
+        "tells": {
+          "changes": {}
+        }
+      },
+      {
+        "ask": "pick",
+        "by": {
+          "kind": "agent",
+          "for": "user"
+        },
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pick#4",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pick#0", "user", "done"],
+        ["pick#1", "user", "done"],
+        ["pick#2", "system", "done"],
+        ["pick#3", "system", "done"],
+        ["pick#4", "agent", "done"]
+      ],
+      "says": {
+        "pick#0": {
+          "by": {
+            "kind": "user",
+            "saidBy": "app"
+          }
+        },
+        "pick#1": {
+          "by": {
+            "kind": "user",
+            "saidBy": "app",
+            "for": {
+              "kind": "agent",
+              "saidBy": "app"
+            }
+          }
+        },
+        "pick#2": {
+          "by": {
+            "kind": "system",
+            "saidBy": "app",
+            "for": {
+              "kind": "user",
+              "saidBy": "app"
+            }
+          }
+        },
+        "pick#3": {
+          "by": {
+            "kind": "system",
+            "saidBy": "app",
+            "for": {
+              "kind": "unknown",
+              "saidBy": "app"
+            }
+          }
+        },
+        "pick#4": {
+          "by": {
+            "kind": "agent",
+            "saidBy": "app",
+            "for": {
+              "kind": "user",
+              "saidBy": "app"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "list: a click while a calculation is at work: both are kept, in the order in which they came",
+    "start": {
+      "pick": "Sat"
+    },
+    "do": [
+      {
+        "add": "calculate",
+        "does": "Calculates",
+        "reads": ["pick"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "calculate",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "happens": "pick",
+        "by": "user",
+        "reads": [],
+        "changes": {
+          "pick": "Sun"
+        }
+      },
+      {
+        "offers": "user",
+        "hears": [["calculate", "fits"]]
+      },
+      {
+        "answers": "calculate#0",
+        "tells": {
+          "changes": {
+            "mean": 4
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "calculate#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "calculate",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["calculate#0", "agent", "done"],
+        ["pick#1", "user", "done"]
+      ],
+      "states": {
+        "calculate#0": {
+          "pick": "Sun",
+          "mean": 4
+        }
+      },
+      "behind": {
+        "mean": ["calculate#0"],
+        "pick": ["pick#1"]
+      }
+    }
+  },
+  {
+    "case": "list: what a person did meanwhile is not taken for seen, so the agent has to look again",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": []
+      },
+      {
+        "add": "note",
+        "does": "Adds a note",
+        "reads": []
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "A-17"
+          }
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["choose#0"]
+      },
+      {
+        "ask": "note",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "B-20"
+          }
+        }
+      },
+      {
+        "answers": "note#1",
+        "tells": {
+          "changes": {
+            "note": 1
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "note#1",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "note",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["note#1", "choose#2"]
+      }
+    ],
+    "then": {
+      "steps": [
+        ["choose#0", "user", "done"],
+        ["note#1", "agent", "done"],
+        ["choose#2", "user", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: what others did while an agent was at work is news to it, and what it has done itself is not",
+    "start": {},
+    "do": [
+      {
+        "add": "choose",
+        "does": "Chooses an order",
+        "reads": []
+      },
+      {
+        "add": "note",
+        "does": "Adds a note",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "note",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "note": 1
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "note#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "note",
+        "by": "agent",
+        "lands": {
+          "draft": 1
+        },
+        "waits": true
+      },
+      {
+        "press": "choose",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "order": "B-20"
+          }
+        }
+      },
+      {
+        "answers": "note#1",
+        "tells": {
+          "changes": {
+            "note": 2
+          },
+          "say": "noted"
+        },
+        "hears": {
+          "ended": "done",
+          "step": "note#1",
+          "say": "noted",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "note",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["note#0", "note#1", "choose#2"]
+      }
+    ],
+    "then": {
+      "steps": [
+        ["note#0", "agent", "done"],
+        ["note#1", "agent", "done"],
+        ["choose#2", "user", "done"]
+      ],
+      "entries": ["note#0", "note#1", "choose#2", "note#3"]
+    }
+  },
+  {
+    "case": "list: the app says no and names what it has changed, so it did happen",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "refused": "limit",
+          "changes": {
+            "half": "paid"
+          }
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "pay#0",
+          "why": "limit",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "refused": "limit",
+          "changes": {}
+        },
+        "hears": {
+          "refused": "by the app",
+          "why": ["limit"]
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "agent", "failed"]],
+      "states": {
+        "pay#0": {
+          "half": "paid"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: an offer that does not fit says why, in the word that an agent would hear",
+    "start": {},
+    "do": [
+      {
+        "add": "print",
+        "does": "Prints",
+        "nothingToRun": true
+      },
+      {
+        "add": "send",
+        "does": "Sends",
+        "reads": ["order"],
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "add": "look",
+        "does": "Looks",
+        "reads": []
+      },
+      {
+        "offers": "agent",
+        "hears": [
+          ["print", "not now", "The app has nothing to run for it now."],
+          ["send", "not now", "Choose an order first"],
+          ["look", "fits"]
+        ]
+      }
+    ],
+    "then": {
+      "steps": []
+    }
+  },
+  {
+    "case": "list: what nobody could read leaves a mark, and one more when it can be read again, so an agent hears of both",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "does": "Saves",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "nobodyKnows": true
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["outside#0"],
+        "offers": [["save", "cannot tell", "Nobody could read what happened meanwhile."]]
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "hears": {
+          "refused": "cannot tell",
+          "why": ["Nobody could read what happened meanwhile."]
+        }
+      },
+      {
+        "knowsAgain": true
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["outside#1"]
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "save#2",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["outside#0", "unknown", "no answer"],
+        ["outside#1", "unknown", "no answer"],
+        ["save#2", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: it breaks half way, and the record does not say that nothing changed",
+    "start": {},
+    "do": [
+      {
+        "add": "calculate",
+        "does": "Calculates",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "calculate",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "answers": "calculate#0",
+        "tells": {
+          "failed": "no rows"
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "calculate#0",
+          "why": "no rows",
+          "changed": "not known"
+        }
+      }
+    ],
+    "then": {
+      "steps": [["calculate#0", "agent", "failed"]],
+      "says": {
+        "calculate#0": {
+          "incomplete": ["changed"]
+        }
+      },
+      "states": {
+        "calculate#0": {}
+      }
+    }
+  },
+  {
+    "case": "list: a rule can ask for the yes of a person, and the step says who gave it",
+    "start": {},
+    "do": [
+      {
+        "add": "wipe",
+        "does": "Deletes all",
+        "reads": [],
+        "question": "Delete all of it?"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "wipe",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Delete all of it?"]
+        }
+      },
+      {
+        "yes": {
+          "kind": "user",
+          "id": "ann"
+        },
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "wipe#0",
+          "changed": "no"
+        }
+      },
+      {
+        "saveAndOpen": true
+      }
+    ],
+    "then": {
+      "steps": [["wipe#0", "agent", "done"]],
+      "says": {
+        "wipe#0": {
+          "approved": {
+            "kind": "user",
+            "id": "ann",
+            "saidBy": "app"
+          }
+        }
+      },
+      "refusals": [["wipe", "agent", "needs a yes", "Delete all of it?"]]
+    }
+  },
+  {
+    "case": "list: an offer knows of a click that the list was not asked for",
+    "start": {},
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends",
+        "needs": {
+          "order": "Choose an order first"
+        }
+      },
+      {
+        "happens": "choose",
+        "by": "user",
+        "reads": [],
+        "changes": {
+          "order": "o7"
+        }
+      },
+      {
+        "offers": "agent",
+        "hears": [["send", "fits"]]
+      }
+    ],
+    "then": {
+      "steps": [["choose#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "list: it breaks after it has changed something, and the agent hears that",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "pay",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "lands": {
+          "paid": true
+        },
+        "throws": "no receipt",
+        "hears": {
+          "ended": "failed",
+          "step": "pay#0",
+          "why": "no receipt",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "lands": {
+          "paid": true
+        },
+        "tells": {
+          "changes": {
+            "receipt": 7
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#2",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "agent", "failed"],
+        ["pay#2", "agent", "done"]
+      ],
+      "says": {
+        "pay#0": {
+          "changed": ["paid"]
+        }
+      }
+    }
+  },
+  {
+    "case": "list: when it did not work, the agent hears whether something has changed",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "does": "Saves",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "failed": "cut"
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "save#0",
+          "why": "cut",
+          "changed": "not known"
+        }
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "failed": "cut",
+          "changes": {}
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "save#1",
+          "why": "cut",
+          "changed": "no"
+        }
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "failed": "cut",
+          "changes": {
+            "a": 1
+          }
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "save#2",
+          "why": "cut",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "lands": {
+          "a": 2
+        },
+        "tells": {
+          "failed": "cut",
+          "changes": {}
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "save#3",
+          "why": "cut",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "lands": {},
+        "tells": {
+          "failed": "cut",
+          "changes": {}
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "save#5",
+          "why": "cut",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["save#0", "agent", "failed"],
+        ["save#1", "agent", "failed"],
+        ["save#2", "agent", "failed"],
+        ["save#3", "agent", "failed"],
+        ["save#5", "agent", "failed"]
+      ],
+      "says": {
+        "save#0": {
+          "incomplete": ["changed"]
+        },
+        "save#1": {
+          "incomplete": null
+        }
+      }
+    }
+  },
+  {
+    "case": "list: what has changed and cannot be read did happen all the same",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "pay",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "lands": 10,
+        "tells": {
+          "refused": "no mail address"
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "pay#0",
+          "why": "no mail address",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "lands": [10],
+        "tells": {
+          "failed": "cut",
+          "changes": {}
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "pay#2",
+          "why": "cut",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "agent", "failed"],
+        ["pay#2", "agent", "failed"]
+      ],
+      "says": {
+        "pay#0": {
+          "incomplete": ["changed"],
+          "unseen": ["changes"]
+        },
+        "pay#2": {
+          "incomplete": null,
+          "unseen": ["changes"]
+        }
+      },
+      "states": {
+        "pay#3": {}
+      }
+    }
+  },
+  {
+    "case": "list: an agent hears what the app says beside its no",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "pay",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "refused": "limit",
+          "say": "Ask your boss"
+        },
+        "hears": {
+          "refused": "by the app",
+          "why": ["limit"],
+          "say": "Ask your boss"
+        }
+      }
+    ],
+    "then": {
+      "steps": [],
+      "refusals": [["pay", "agent", "by the app", "limit"]]
+    }
+  },
+  {
+    "case": "list: the app says no after it has changed something, so it did happen, and the agent goes on from there",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "lands": {
+          "paid": true
+        },
+        "tells": {
+          "refused": "The bank said no"
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "pay#0",
+          "why": "The bank said no",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#2",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "agent", "failed"],
+        ["pay#2", "agent", "done"]
+      ],
+      "states": {
+        "pay#2": {
+          "paid": true
+        }
+      }
+    }
+  },
+  {
+    "case": "list: after opening a file nobody has the hidden value, so a rule that needs it lets no agent through",
+    "start": {
+      "limit": 100
+    },
+    "redact": ["limit"],
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": ["paid"],
+        "limit": "limit"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 200,
+        "hears": {
+          "refused": "does not fit",
+          "why": ["too much"]
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 50,
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#0",
+          "changed": "no"
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "look": "agent",
+        "finds": ["pay#0"],
+        "state": {
+          "limit": "REDACTED"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 200,
+        "hears": {
+          "refused": "cannot tell",
+          "why": ["Nobody can say what limit is now."]
+        }
+      },
+      {
+        "press": "pay",
+        "by": "user",
+        "input": 200,
+        "tells": {
+          "changes": {}
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "agent", "done"],
+        ["pay#1", "user", "done"]
+      ],
+      "says": {
+        "pay#1": {
+          "against": ["Nobody can say what limit is now."]
+        }
+      }
+    }
+  },
+  {
+    "case": "list: what happened before an answer stands before it",
+    "start": {},
+    "do": [
+      {
+        "add": "calculate",
+        "does": "calculate",
+        "reads": []
+      },
+      {
+        "press": "calculate",
+        "by": "user",
+        "waits": true
+      },
+      {
+        "happens": "pick",
+        "by": "user",
+        "reads": [],
+        "changes": {
+          "pick": "Sun"
+        }
+      },
+      {
+        "answers": "calculate#0",
+        "tells": {
+          "changes": {
+            "pick": "Mon"
+          }
+        }
+      },
+      {
+        "happens": "pick",
+        "by": "user",
+        "reads": [],
+        "changes": {
+          "pick": "Tue"
+        }
+      },
+      {
+        "saveAndOpen": true
+      }
+    ],
+    "then": {
+      "steps": [
+        ["calculate#0", "user", "done"],
+        ["pick#1", "user", "done"],
+        ["pick#2", "user", "done"]
+      ],
+      "entries": ["pick#1", "calculate#0", "pick#2"],
+      "states": {
+        "calculate#0": {
+          "pick": "Mon"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: what happened says when it was, who said yes, what else belongs to it, and that it broke",
+    "start": {},
+    "do": [
+      {
+        "happens": "pick",
+        "by": "agent",
+        "approved": "user",
+        "at": 300,
+        "reads": [],
+        "changes": {},
+        "about": {
+          "commit": "s#4"
+        }
+      },
+      {
+        "happens": "pick",
+        "by": "user",
+        "failed": "full"
+      },
+      {
+        "happens": "pick",
+        "by": "user",
+        "noAnswer": "The line was cut."
+      },
+      {
+        "offers": "user",
+        "hears": []
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pick#0", "agent", "done"],
+        ["pick#1", "user", "failed"],
+        ["pick#2", "user", "no answer"]
+      ],
+      "says": {
+        "pick#0": {
+          "at": 300,
+          "about": {
+            "commit": "s#4"
+          },
+          "approved": {
+            "kind": "user",
+            "saidBy": "app"
+          }
+        },
+        "pick#1": {
+          "why": "full"
+        },
+        "pick#2": {
+          "why": "The line was cut."
+        }
+      }
+    }
+  },
+  {
+    "case": "list: what nobody can write down leaves a mark, and one more when it goes on, so an agent sees that something happened",
+    "start": {},
+    "do": [
+      {
+        "add": "pick",
+        "does": "pick",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "happens": "a/b",
+        "by": "user"
+      },
+      {
+        "ask": "pick",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["outside#0", "outside#1"]
+      }
+    ],
+    "then": {
+      "steps": [
+        ["outside#0", "unknown", "no answer"],
+        ["outside#1", "unknown", "no answer"]
+      ],
+      "says": {
+        "outside#0": {
+          "why": "Nobody could read what happened here.",
+          "incomplete": ["changed", "reads"]
+        },
+        "outside#1": {
+          "why": "What happens can be read again. What happened before that may be missing."
+        }
+      }
+    }
+  },
+  {
+    "case": "list: when nobody can say what happened, no agent goes on, and a person does",
+    "start": {},
+    "do": [
+      {
+        "add": "pick",
+        "does": "pick",
+        "reads": []
+      },
+      {
+        "nobodyKnows": true
+      },
+      {
+        "look": "agent",
+        "finds": ["outside#0"]
+      },
+      {
+        "ask": "pick",
+        "by": "agent",
+        "hears": {
+          "refused": "cannot tell",
+          "why": ["Nobody could read what happened meanwhile."]
+        }
+      },
+      {
+        "press": "pick",
+        "by": "user",
+        "tells": {
+          "changes": {}
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["outside#0", "unknown", "no answer"],
+        ["pick#1", "user", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: when nobody can say what happened, an offer says so and does not fit",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "does": "Saves",
+        "reads": []
+      },
+      {
+        "offers": "agent",
+        "hears": [["save", "fits"]]
+      },
+      {
+        "nobodyKnows": true
+      },
+      {
+        "offers": "agent",
+        "hears": [["save", "cannot tell", "Nobody could read what happened meanwhile."]]
+      }
+    ],
+    "then": {
+      "steps": [["outside#0", "unknown", "no answer"]]
+    }
+  },
+  {
+    "case": "list: null and false say nothing, so it worked",
+    "start": {},
+    "do": [
+      {
+        "add": "save",
+        "does": "save",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "press": "save",
+        "by": "user",
+        "tells": {
+          "changes": {},
+          "failed": null,
+          "refused": false,
+          "noAnswer": null
+        }
+      },
+      {
+        "ask": "save",
+        "by": "agent",
+        "tells": {
+          "failed": false
+        },
+        "hears": {
+          "ended": "done",
+          "step": "save#1",
+          "changed": "not known"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["save#0", "user", "done"],
+        ["save#1", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: an agent does not press, as nobody would check it",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "pay",
+        "reads": []
+      },
+      {
+        "press": "pay",
+        "by": "agent",
+        "refused": true
+      },
+      {
+        "press": "pay",
+        "by": {
+          "kind": "user",
+          "for": "agent"
+        },
+        "tells": {
+          "changes": {}
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "it could go on because somebody had taken something away, and the way back leads there",
+    "start": {
+      "lock": true
+    },
+    "do": [
+      {
+        "begin": "unlock",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "unlock#0",
+        "takesAway": ["lock"]
+      },
+      {
+        "begin": "send",
+        "by": "agent"
+      },
+      {
+        "takes": "lock",
+        "from": "send#1",
+        "findsNothing": true
+      },
+      {
+        "done": "send#1",
+        "changes": {
+          "sent": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["unlock#0", "user", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "behind": {
+        "sent": ["send#1", "unlock#0"]
+      }
+    }
+  },
+  {
+    "case": "what has happened since an agent looked: every step that has begun or said something",
+    "start": {},
+    "do": [
+      {
+        "begin": "a",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "begin": "b",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "look": "agent",
+        "finds": ["a#0", "b#1"]
+      },
+      {
+        "done": "b#1",
+        "changes": {}
+      },
+      {
+        "look": "agent",
+        "finds": ["b#1"]
+      },
+      {
+        "done": "a#0",
+        "changes": {}
+      },
+      {
+        "look": "agent",
+        "finds": ["a#0"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      }
+    ],
+    "then": {
+      "steps": [
+        ["a#0", "user", "done"],
+        ["b#1", "user", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: when it turns out later that it went another way, the agent has to look again",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": []
+      },
+      {
+        "happens": "pay",
+        "by": "user",
+        "changes": {
+          "paid": true
+        },
+        "as": "payment"
+      },
+      {
+        "look": "agent",
+        "finds": ["pay#0"]
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#1",
+          "changed": "no"
+        }
+      },
+      {
+        "later": "payment",
+        "failed": "taken back",
+        "changes": {
+          "paid": false
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["pay#1", "pay#0"]
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "user", "failed"],
+        ["pay#1", "agent", "done"]
+      ],
+      "entries": ["pay#0", "pay#1", "pay#2"],
+      "says": {
+        "pay#0": {
+          "why": "taken back"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: a library that joins later says in one line what stands there, and no action may have that name",
+    "start": {},
+    "do": [
+      {
+        "happens": "joined",
+        "by": "unknown",
+        "changes": {
+          "chart": "open"
+        }
+      },
+      {
+        "add": "joined",
+        "does": "Joins the club",
+        "refused": true
+      },
+      {
+        "offers": "agent",
+        "hears": []
+      }
+    ],
+    "then": {
+      "steps": [["joined#0", "unknown", "done"]],
+      "states": {
+        "joined#0": {
+          "chart": "open"
+        }
+      }
+    }
+  },
+  {
+    "case": "list: only what an action uses can stop an agent that has not seen it",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "happens": "note",
+        "by": "user",
+        "changes": {
+          "note": "hello"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "yes"
+        }
+      },
+      {
+        "happens": "open",
+        "by": "user",
+        "changes": {
+          "order": "B-20"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["note#0", "send#1", "open#2"],
+        "state": {
+          "order": "B-20",
+          "note": "hello",
+          "sent": true
+        }
+      },
+      {
+        "happens": "undo",
+        "by": "user",
+        "changes": {
+          "sent": false
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["note#0", "user", "done"],
+        ["send#1", "agent", "done"],
+        ["open#2", "user", "done"],
+        ["undo#3", "user", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: what is known to have changed nothing stops nobody, and when nobody said it, it could be anything",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "happens": "scroll",
+        "by": "user",
+        "changes": {}
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "no"
+        }
+      },
+      {
+        "happens": "scroll",
+        "by": "user"
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["scroll#0", "user", "done"],
+        ["send#1", "agent", "done"],
+        ["scroll#2", "user", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: an action that does not say what it uses is stopped by any change",
+    "start": {},
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends",
+        "reads": ["order"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "happens": "note",
+        "by": "user",
+        "changes": {
+          "note": "hello"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [["note#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "list: one that fits at any time is never stopped by what has changed",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "anyTime": true
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "happens": "open",
+        "by": "user",
+        "changes": {
+          "order": "B-20"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "user", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "behind": {
+        "sent": ["send#1", "open#0"]
+      }
+    }
+  },
+  {
+    "case": "list: while a person is at something, it counts by what it means to change",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": ["paid"]
+      },
+      {
+        "add": "print",
+        "does": "Prints",
+        "reads": ["order"],
+        "writes": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "press": "pay",
+        "by": "user",
+        "waits": true
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "ask": "print",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "print#1",
+          "changed": "no"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["pay#0", "print#1"]
+      },
+      {
+        "answers": "pay#0",
+        "tells": {
+          "changes": {
+            "order": "paid"
+          }
+        }
+      },
+      {
+        "ask": "print",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "user", "done"],
+        ["print#1", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: what the app itself has refused never happened, so it is no news",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays"
+      },
+      {
+        "press": "pay",
+        "by": "user",
+        "tells": {
+          "refused": "locked"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "press": "pay",
+        "by": "user",
+        "tells": {
+          "refused": "locked"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#2",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#2", "agent", "done"]],
+      "refusals": [
+        ["pay", "user", "by the app", "locked"],
+        ["pay", "user", "by the app", "locked"]
+      ]
+    }
+  },
+  {
+    "case": "list: an agent that looks while its own step is at work has not seen how that will end",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "open",
+        "does": "Opens the next order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "open",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "look": "agent",
+        "finds": ["open#0"]
+      },
+      {
+        "answers": "open#0",
+        "tells": {
+          "changes": {
+            "order": "B-20"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "open#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["open#0"],
+        "state": {
+          "order": "B-20"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "no"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "agent", "done"],
+        ["send#1", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: a no with changes that nobody can read is no plain no, as something did happen",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": ["paid"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "tells": {
+          "refused": "The bank said no",
+          "changes": "half of it"
+        },
+        "hears": {
+          "ended": "failed",
+          "step": "pay#0",
+          "why": "The bank said no",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [["pay#0", "agent", "failed"]],
+      "says": {
+        "pay#0": {
+          "unseen": ["changes"],
+          "incomplete": ["changed"]
+        }
+      }
+    }
+  },
+  {
+    "case": "list: a value that is told again is news too: a second mail is one more mail",
+    "start": {
+      "sent": true
+    },
+    "do": [
+      {
+        "add": "mail",
+        "does": "Sends a mail",
+        "reads": ["sent"],
+        "writes": ["sent"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "press": "mail",
+        "by": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        }
+      },
+      {
+        "ask": "mail",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [["mail#0", "user", "done"]],
+      "says": {
+        "mail#0": {
+          "changed": ["sent"]
+        }
+      }
+    }
+  },
+  {
+    "case": "list: a rule can look at a name that nobody has told yet, and somebody who is at it stops an agent",
+    "start": {},
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": ["paid"],
+        "limit": "limit"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 900,
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "pay#0",
+          "changed": "no"
+        }
+      },
+      {
+        "begin": "set-limit",
+        "by": "user",
+        "reads": [],
+        "writes": ["limit"]
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 900,
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["pay#0", "agent", "done"],
+        ["set-limit#1", "user", "at work"]
+      ]
+    }
+  },
+  {
+    "case": "list: a yes counts once",
+    "start": {},
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "question": "Send it?"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Send it?"]
+        }
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#0",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [["send#0", "agent", "done"]],
+      "says": {
+        "send#0": {
+          "approved": {
+            "kind": "user",
+            "saidBy": "app"
+          },
+          "against": null
+        }
+      }
+    }
+  },
+  {
+    "case": "list: an agent asks for two things at once, and the second is meant for what the first will have done",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "open",
+        "does": "Opens an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends a voucher for it",
+        "reads": ["order"],
+        "writes": ["sent"]
+      },
+      {
+        "add": "print",
+        "does": "Prints the page",
+        "reads": ["page"],
+        "writes": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "open",
+        "by": "agent",
+        "waits": true
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "ask": "print",
+        "by": "agent",
+        "tells": {
+          "changes": {}
+        },
+        "hears": {
+          "ended": "done",
+          "step": "print#1",
+          "changed": "no"
+        }
+      },
+      {
+        "answers": "open#0",
+        "tells": {
+          "changes": {
+            "order": "B-20"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "open#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "sent": "B-20"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#2",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "agent", "done"],
+        ["print#1", "agent", "done"],
+        ["send#2", "agent", "done"]
+      ],
+      "behind": {
+        "sent": ["send#2", "open#0"]
+      }
+    }
+  },
+  {
+    "case": "list: an agent asks for two things in the same moment, and the first is done at once: it has not heard of that yet",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "open",
+        "does": "Opens an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends a voucher for it",
+        "reads": ["order"],
+        "writes": ["sent"]
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "open",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "order": "B-20"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "open#0",
+          "changed": "yes"
+        },
+        "atOnce": {
+          "ask": "send",
+          "by": "agent",
+          "hears": {
+            "refused": "gone on",
+            "why": ["You have not seen how things are now. Look first."]
+          }
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "tells": {
+          "changes": {
+            "sent": "B-20"
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["open#0", "agent", "done"],
+        ["send#1", "agent", "done"]
+      ],
+      "refusals": [["send", "agent", "gone on", "You have not seen how things are now. Look first."]],
+      "behind": {
+        "sent": ["send#1", "open#0"]
+      }
+    }
+  },
+  {
+    "case": "list: what comes of a yes only the app hears, so to the agent it is news, whether it has looked meanwhile or not",
+    "start": {},
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends a voucher",
+        "reads": [],
+        "question": "Send it?"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Send it?"]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#0",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["send#0"]
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Send it?"]
+        }
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#1",
+          "changed": "yes"
+        }
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["send#0", "agent", "done"],
+        ["send#1", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: a yes is worth nothing when something that matters has changed since the question",
+    "start": {
+      "order": "A-17"
+    },
+    "do": [
+      {
+        "add": "send",
+        "does": "Sends the chosen order",
+        "reads": ["order"],
+        "writes": ["sent"],
+        "question": "Send it?"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Send it?"]
+        }
+      },
+      {
+        "happens": "note",
+        "by": "user",
+        "changes": {
+          "note": "hello"
+        }
+      },
+      {
+        "happens": "open",
+        "by": "user",
+        "changes": {
+          "order": "B-20"
+        }
+      },
+      {
+        "yes": "user",
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["note#0", "open#1"]
+      },
+      {
+        "ask": "send",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Send it?"]
+        }
+      },
+      {
+        "happens": "note",
+        "by": "user",
+        "changes": {
+          "note": "bye"
+        }
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "changes": {
+            "sent": true
+          }
+        },
+        "hears": {
+          "ended": "done",
+          "step": "send#3",
+          "changed": "yes"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["note#0", "user", "done"],
+        ["open#1", "user", "done"],
+        ["note#2", "user", "done"],
+        ["send#3", "agent", "done"]
+      ]
+    }
+  },
+  {
+    "case": "list: a value that nobody could write down is not the same as none, also after opening a file",
+    "start": {
+      "limit": 100
+    },
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": ["paid"],
+        "limit": "limit"
+      },
+      {
+        "begin": "raise",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "raise#0",
+        "unreadable": ["limit"]
+      },
+      {
+        "look": "agent",
+        "finds": ["raise#0"]
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 900,
+        "hears": {
+          "refused": "cannot tell",
+          "why": ["Nobody can say what limit is now."]
+        }
+      },
+      {
+        "saveAndOpen": true
+      },
+      {
+        "look": "agent",
+        "finds": ["raise#0"]
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 900,
+        "hears": {
+          "refused": "cannot tell",
+          "why": ["Nobody can say what limit is now."]
+        }
+      },
+      {
+        "happens": "raise",
+        "by": "user",
+        "changes": {
+          "limit": 200
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 900,
+        "hears": {
+          "refused": "gone on",
+          "why": ["You have not seen how things are now. Look first."]
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["raise#1"]
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 900,
+        "hears": {
+          "refused": "does not fit",
+          "why": ["too much"]
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        ["raise#0", "user", "done"],
+        ["raise#1", "user", "done"]
+      ],
+      "says": {
+        "raise#0": {
+          "changed": ["limit"],
+          "unseen": ["limit"]
+        }
+      }
+    }
+  },
+  {
+    "case": "list: what somebody else has hidden is not known either, also when a person goes back to it",
+    "start": {
+      "limit": 5
+    },
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": ["paid"],
+        "limit": "limit"
+      },
+      {
+        "happens": "go-back",
+        "by": "user",
+        "changes": {
+          "limit": "REDACTED"
+        }
+      },
+      {
+        "look": "agent",
+        "finds": ["go-back#0"],
+        "state": {
+          "limit": "REDACTED"
+        }
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "input": 99,
+        "hears": {
+          "refused": "cannot tell",
+          "why": ["Nobody can say what limit is now."]
+        }
+      }
+    ],
+    "then": {
+      "steps": [["go-back#0", "user", "done"]]
+    }
+  },
+  {
+    "case": "list: the words of the app are not hidden because of how the library calls them",
+    "start": {},
+    "redact": ["why", "say"],
+    "do": [
+      {
+        "add": "pay",
+        "does": "Pays",
+        "reads": [],
+        "writes": [],
+        "question": "Pay 5 euros?"
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "ask": "pay",
+        "by": "agent",
+        "hears": {
+          "refused": "needs a yes",
+          "why": ["Pay 5 euros?"]
+        }
+      },
+      {
+        "yes": "user",
+        "tells": {
+          "refused": "locked",
+          "say": "Try it later"
+        },
+        "hears": {
+          "refused": "by the app",
+          "why": ["locked"],
+          "say": "Try it later"
+        }
+      }
+    ],
+    "then": {
+      "steps": [],
+      "refusals": [
+        ["pay", "agent", "needs a yes", "Pay 5 euros?"],
+        ["pay", "agent", "by the app", "locked"]
+      ]
+    }
+  },
+  {
+    "case": "a file that does not hide a name that is hidden now is refused, as it may stand there for everybody",
+    "start": {},
+    "redact": ["card"],
+    "do": [
+      {
+        "begin": "call",
+        "by": "user",
+        "reads": []
+      },
+      {
+        "done": "call#0",
+        "changes": {
+          "phone": "555"
+        }
+      },
+      {
+        "saveAndOpen": true,
+        "redact": ["card", "phone"],
+        "refused": true
+      },
+      {
+        "saveAndOpen": true,
+        "redact": ["card"]
+      }
+    ],
+    "then": {
+      "steps": [["call#0", "user", "done"]]
+    }
+  }
+]
