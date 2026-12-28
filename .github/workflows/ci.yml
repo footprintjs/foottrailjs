@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # by hand, such as when there is a new foottrace
   workflow_call: # `publish.yml` asks for the same
 permissions:
   contents: read
