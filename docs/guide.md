@@ -48,7 +48,7 @@ For a person, `needs` and `check` are asked too. What the first of them says is 
 | `failed`   | It broke: an error, or a text of your own                                                                                                                                                                                          |
 | `noAnswer` | Nobody knows how it ended                                                                                                                                                                                                          |
 | `refused`  | Your app itself said no, and nothing happened. No step is written. With something in `changes` it did happen, and is written as `failed`. For something slow say `failed` with `changes: {}`, as an agent may have seen it at work |
-| `say`      | What an agent may hear of the answer. It hears nothing else of it                                                                                                                                                                  |
+| `say`      | What an agent may hear of the answer, beside `changes`: it gets these with their values                                                                                                                                            |
 
 An empty `failed`, `noAnswer` or `refused` (`null`, `false`, `0`, `''`) says nothing, as many answers have an `error` that is empty. An empty list is a word, so write `refused: problems.length > 0 && problems`. And `failed: res.statusText` is a trap: over HTTP/2 that text is always empty. Write `` failed: !res.ok && `Status ${res.status}` ``.
 
@@ -88,7 +88,7 @@ The next look does not say again what has happened, so keep what your model has 
 
 **Each look counts as read by your model.** For your own page or log, take `trail.state()` and `trail.steps()`.
 
-**What it does.** `ask` runs your function in the same moment, and gives a promise that never rejects. When it was done: `{ ended, step, changes, say, why }`, with one text as its `why`. When nothing was done: `{ refused, why, say, yes }`, with a list.
+**What it does.** `ask` runs your function in the same moment, and gives a promise that never rejects. (The name of a call, its third part, has to be a text, or it throws.) When it was done: `{ ended, step, changes, say, why }`, with one text as its `why`. When nothing was done: `{ refused, why, say, yes }`, with a list.
 
 | `refused`        | `why`                                                                                                                                                                                                                                                                            |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -107,11 +107,11 @@ The next look does not say again what has happened, so keep what your model has 
 
 Of an action in `notNow`, an agent knows only the name. It can ask for it, and hears what stands in the way. Once nothing does, it has to look before it can do it, unless an earlier look has told it all of this very action.
 
-An agent knows what it has seen in its last look, and the `changes` in the answers since. Nothing else. So of two calls at once, the second hears `gone on` when it uses what the first one changes. And after a step of its own that says `'not known'`, it has to look again. So let `tells` name the `changes` each time, and say `{}` when it was done and there are none. Once it has looked, it knows what is at work, and goes on. If it should wait all the same, [write a rule](#recipes).
+An agent knows what it has seen in its last look, and the `changes` in the answers to what it has asked since. Nothing else. So of two calls at once, the second hears `gone on` when it uses what the first one changes. And after a step of its own that says `'not known'`, it has to look again. So let `tells` name the `changes` each time, and say `{}` when it was done and there are none. Once it has looked, it knows what is at work, and goes on. If it should wait all the same, [write a rule](#recipes).
 
-**Let the input say what it is for**, such as `{ order, euros }`, and let `check` compare: `input?.order !== state.order && 'Another order is open'`. When things have gone on, an agent is stopped once. But nobody can tell whether your model has read why. When it only asks for the same again, it gets it, for the order that is open now.
+**Let the input say what it is for**, such as `{ order, euros }`, and let `check` compare: `input?.order !== state.order && 'Another order is open'`. When things have gone on, an agent is stopped until it has looked again. In a turn that look comes by itself. But nobody can tell whether your model has read it. When it only asks for the same again, it gets it, for the order that is open now.
 
-**The yes** is a function, for your app alone. In a turn you need not touch it. Otherwise call it when the person clicks, and never because a model says so. It counts once, for this very action, the same question and the same input, and only while nothing has changed that the action uses. `yes({ kind: 'user', id: 'ann' })` says who it was.
+**The yes** is a function, for your app alone. In a turn you need not touch it. Otherwise call it when the person clicks, and never because a model says so. It counts once, for this very action, the same question and the same input, and only while nothing has changed that the action uses. With `anyTime` nobody looks at that last point, so let the question name what it is about, such as `` `Delete ${state.order}?` ``. And leave the input alone then: your function gets that very object, and no copy. `yes({ kind: 'user', id: 'ann' })` says who it was.
 
 Only your app hears what `yes()` answers. So hand it on, as no look speaks of a yes that came too late. What was done is news to the agent: it has to look before it asks for something that uses that.
 
@@ -328,6 +328,7 @@ A library that comes later than the app began says in one line what stands there
 - **Give a secret a name of its own at the top of the state.** After opening a file, nobody has the hidden values, nor what they stood in: with `customer: { name, card }` the whole customer is gone. A rule that looks at such a name lets no agent through, until somebody tells the value again.
 - That goes for each value that is just the text `REDACTED`, or holds one that is, as foottrace writes it: what another library has hidden, and your own. Anything else counts as a value, such as the `[REDACTED]` of footprintjs, or `REDACTED euros`.
 - **A model sees the word `REDACTED` too, and can send it back.** So let `check` refuse an input that holds it, or take over only what may change.
+- What you write in `does` and `takes` goes out as it is. So put no value of a person there.
 - **Look once at `agent.look().state`**, to see that it is hidden. In plain JavaScript nobody tells you of a wrong letter, such as `redacts`.
 
 ## Files
