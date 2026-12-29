@@ -3,10 +3,9 @@ import { anyOf, namesOf, onlyGiven } from '../data/index.ts';
 import type { Head, StepRow, Word } from './types.ts';
 
 export function rowOf({ knowsReads, unseen = [], ...head }: Head, words: readonly Word[]): StepRow {
-  const ends = words.filter(({ ended }) => ended);
-  const end = ends.at(-1);
-  // `{}` says: nothing more. So when nobody has said what changed before that, nobody has said it now.
-  const lastOfChanges = ends.filter(({ isUntold, changed }) => isUntold || changed.length).at(-1);
+  const end = words.filter(({ ended }) => ended).at(-1);
+  // An end that names something has said all. `{}` says: nothing more. So what nobody has said before that is still missing.
+  const lastOfChanges = words.filter(({ isUntold, ended, changed }) => isUntold || (ended && changed.length)).at(-1);
   return onlyGiven<StepRow>({
     ...head,
     ended: end?.ended ?? 'at work',

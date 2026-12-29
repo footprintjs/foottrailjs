@@ -3,14 +3,13 @@ import type { Heard, NotAnAgent } from '../actions/index.ts';
 import { actorOf, type Actor } from '../actor/index.ts';
 import { plainCopy } from '../data/index.ts';
 import type { Knowing } from '../news/index.ts';
-import type { Move } from '../steps/index.ts';
 
 export interface Yes {
   readonly who: Actor;
   /** The question, and the input that it is about. */
   readonly to: string;
   /** What has happened since it was asked. */
-  readonly since: Knowing<Move>;
+  readonly since: Knowing;
 }
 
 /** An input that is no plain data could become another one after the question, and nobody would notice. So it throws. */

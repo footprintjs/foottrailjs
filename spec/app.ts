@@ -1,12 +1,15 @@
 /** The app that the cases stand on. One job: do what a move says with its list of actions. */
 import assert from 'node:assert/strict';
-import { createActions, type Action, type Actions, type Agent, type Heard } from '../src/index.ts';
-import type { Step, Trail } from '../src/index.ts';
+import { createActions, type Action, type Actions, type Agent, type Answer, type Heard } from '../src/index.ts';
+import type { Refusal, Step, Trail } from '../src/index.ts';
 
 /** One line of a case. What each word means is in `README.md`. */
 export type Move = Record<string, any>;
 
 const soon = () => new Promise((resolve) => setTimeout(resolve));
+const each = (times: number, act: (n: number) => unknown) => {
+  for (let n = 1; n <= times; n++) act(n);
+};
 
 /** What a function answers stands in the move that starts it. */
 export function createApp() {
@@ -22,12 +25,15 @@ export function createApp() {
   let isKnown = true;
   /** The last thing that was at work, and the last question for a person. */
   let last: string;
-  let yes: NonNullable<Extract<Heard, { why: readonly unknown[] }>['yes']>;
+  let yes: NonNullable<Refusal['yes']>;
 
   const run = (_: unknown, step: Step) => {
-    if (now.lands) step.landed(now.lands);
-    if (now.throws) throw new Error(now.throws);
-    if (!now.waits) return now.tells ?? {};
+    const isThis = ({ ask }: Move) => ask === step.id.split('#')[0];
+    const { lands, takesAway, throws, waits, tells = {} } = now.calls?.find(isThis) ?? now;
+    if (lands) step.landed(lands);
+    if (takesAway) step.landed(Object.fromEntries(takesAway.map((name: string) => [name, undefined])));
+    if (throws) throw new Error(throws);
+    if (!waits) return tells;
     return new Promise((answer) => atWork.set((last = step.id), { answer }));
   };
   const add = (as: string, name: string, action: Action) => added.set(as, { name, action, ...list.add(name, action) });
@@ -39,11 +45,14 @@ export function createApp() {
     return agents.get(name)!;
   }
   /** All that an agent hears. What only the app can use is taken out. */
+  function plain(answer: Answer) {
+    const { yes: question, ...all } = answer as Refusal;
+    if (question) yes = question;
+    return all;
+  }
   async function hear(heard: Promise<Heard>, { waits, hears }: Move) {
     if (waits) return void (atWork.get(last)!.heard = heard);
-    const { yes: question, ...all } = (await heard) as Extract<Heard, { why: readonly unknown[] }>;
-    if (question) yes = question;
-    assert.deepEqual(all, hears);
+    assert.deepEqual(plain(await heard), hears);
   }
 
   /** What was done without the list. */
@@ -60,8 +69,10 @@ export function createApp() {
   }
 
   const does: Record<string, (move: Move) => unknown> = {
-    add({ add: name, as = name, does, reads, writes, anyTime, needs, limit, question, nothingToRun, refused }) {
-      if (refused) return assert.throws(() => list.add(name, { does }));
+    add({ times, ...move }) {
+      if (times) return each(times, (n) => does.add({ ...move, add: `${move.add}-${n}` }));
+      const { add: name, as = name, does: words, takes, reads, writes, anyTime, needs, limit, question } = move;
+      if (move.refused) return assert.throws(() => list.add(name, { does: words }));
       const rules: Pick<Action, 'needs' | 'check' | 'confirm'> = {
         ...(needs && {
           needs: ({ state }) => Object.entries(needs).map(([key, why]) => state[key] === undefined && why),
@@ -69,24 +80,31 @@ export function createApp() {
         ...(limit && { check: ({ state, input }) => (input as number) > state[limit] && 'too much' }),
         ...(question && { confirm: () => question }),
       };
-      add(as, name, { does, reads, writes, anyTime, ...rules, tells: (told) => told, ...(!nothingToRun && { run }) });
+      const uses = { does: words, takes, reads, writes, anyTime };
+      add(as, name, { ...uses, ...rules, tells: (told) => told, ...(!move.nothingToRun && { run }) });
     },
     remove: ({ remove: as }) => added.get(as)!.remove(),
-    press({ press: as, input, by, throws, refused }) {
+    press({ press: as, input, by, throws, refused, times = 1 }) {
       const act = () => added.get(as)!.press(input, by);
-      return throws || refused ? assert.throws(act) : void act();
+      return throws || refused ? assert.throws(act) : each(times, act);
     },
-    look({ look: by, finds, state, offers }) {
-      const seen = agentOf(by).look();
-      const names = seen.happened.map(({ id }) => id);
-      assert.deepEqual(names, finds);
+    look({ look: by, for: words, finds, state, sees, leavesOut }) {
+      const seen = agentOf(by).look(words);
+      const { happened, more = 0, earlier = 0 } = seen;
+      const steps = happened.map(({ action, by, ended }) => [action, by, ended]);
+      if (finds) assert.deepEqual(steps, finds);
       if (state) assert.deepEqual(seen.state, state);
-      if (offers) assert.deepEqual(wordsOf(seen.offers), offers);
+      if (sees) assert.deepEqual(seen, sees);
+      if (leavesOut) assert.deepEqual({ more, earlier }, leavesOut);
     },
     async ask(move) {
       const heard = agentOf(move.by).ask(move.ask, move.input, move.call);
       if (move.atOnce) await does.ask((now = move.atOnce)); // it does not wait for the answer
       await hear(heard, move);
+    },
+    async turn({ turn: by, calls, person, hears }) {
+      const answers = await agentOf(by).turn(calls, person === undefined ? undefined : () => person);
+      assert.deepEqual(answers.map(plain), hears);
     },
     yes: (move) => hear(yes(move.yes), move),
     async answers({ answers: step, tells = {}, hears }) {
@@ -95,14 +113,15 @@ export function createApp() {
       await soon();
       if (heard) await hear(heard, { hears });
     },
-    offers: ({ offers: by, hears }) => assert.deepEqual(wordsOf(list.offers(by)), hears),
+    offers({ offers: by, hears }) {
+      const words = list.offers(by).map(({ action, refused, why }) => [action, refused ?? 'fits', ...(why ?? [])]);
+      assert.deepEqual(words, hears);
+    },
     happens: (move) => void happened.push(move),
     later: (move) => void happened.push(move),
     nobodyKnows: () => void (isKnown = false),
     knowsAgain: () => void (isKnown = true),
   };
-  const wordsOf = (offers: ReturnType<Actions['offers']>) =>
-    offers.map(({ action, refused, why }) => [action, refused ?? 'fits', ...(why ?? [])]);
 
   return {
     refusals,

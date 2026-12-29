@@ -12,12 +12,17 @@ test('it says of each action what it does, and what has to come first. Nothing r
   store.add('open', action({ run, takes: { id: 'text' }, check: breaks(), confirm: breaks() }));
   store.add('send', action({ run, needs: ({ state }) => !state.order && 'Choose an order', writes: ['sent'] }));
   store.add('print', action({ run: undefined }));
-  const own = { does: 'Sends', reads: [] as string[] };
-  assert.deepEqual(offers(core, store, actorOf('agent')), [
-    { action: 'open', ...own, takes: { id: 'text' }, writes: [] },
-    { action: 'send', ...own, writes: ['sent'], refused: 'not now', why: ['Choose an order'] },
-    { action: 'print', ...own, writes: [], refused: 'not now', why: ['The app has nothing to run for it now.'] },
-  ]);
+  const all = offers(core, store, actorOf('agent'));
+  assert.deepEqual(all.map(({ offer }) => offer), [
+    { action: 'open', does: 'Sends', takes: { id: 'text' } },
+    { action: 'send', does: 'Sends', refused: 'not now', why: ['Choose an order'] },
+    { action: 'print', does: 'Sends', refused: 'not now', why: ['The app has nothing to run for it now.'] },
+  ]); // prettier-ignore
+  assert.deepEqual(all.map(({ looked }) => looked), [[], ['order'], []], 'and what its rules have looked at'); // prettier-ignore
+  assert.ok(
+    all.every(({ offer, action }) => action === store.speaking(offer.action)),
+    'beside the action itself',
+  );
   assert.deepEqual(rows(), []);
 });
 
@@ -25,7 +30,7 @@ test('a rule knows who looks', () => {
   const { core } = newCore();
   const store = createStore();
   store.add('send', action({ needs: ({ by }) => `Not for ${by.id}` }));
-  assert.deepEqual(offers(core, store, actorOf({ kind: 'user', id: 'Ann' }))[0].why, ['Not for Ann']);
+  assert.deepEqual(offers(core, store, actorOf({ kind: 'user', id: 'Ann' }))[0].offer.why, ['Not for Ann']);
 });
 
 test('when nobody can tell, an agent hears that, and a person goes on, so their button stays as it is', () => {
@@ -33,7 +38,7 @@ test('when nobody can tell, an agent hears that, and a person goes on, so their 
   const store = createStore();
   store.add('send', action({ needs: breaks() }));
   store.add('print', action({ run: undefined }));
-  const refused = (who: 'user' | 'agent') => offers(core, store, actorOf(who)).map((offer) => offer.refused);
+  const refused = (who: 'user' | 'agent') => offers(core, store, actorOf(who)).map(({ offer }) => offer.refused);
   assert.deepEqual([refused('agent'), refused('user')], [['cannot tell', 'not now'], [undefined, 'not now']]); // prettier-ignore
   core.listen(breaks());
   core.before();

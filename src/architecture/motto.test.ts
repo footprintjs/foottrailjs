@@ -21,10 +21,26 @@ const KNOWS: Record<string, string[]> = {
   record: ['data'],
   steps: ['actor', 'data', 'hiding'],
   actions: ['actor', 'checks', 'data', 'steps', 'words'],
-  facade: ['actions', 'actor', 'around', 'checks', 'data', 'faults', 'hiding', 'news', 'record', 'steps', 'words'],
+  look: ['actions', 'data', 'faults', 'steps'],
+  turn: ['actions', 'checks', 'faults'],
+  facade: [
+    'actions',
+    'actor',
+    'around',
+    'checks',
+    'data',
+    'faults',
+    'hiding',
+    'look',
+    'news',
+    'record',
+    'steps',
+    'turn',
+    'words',
+  ],
 };
 /** Lines without the comments, and without empty ones. */
-const MOST_LINES = { helper: 65, shapes: 100, all: 1100 };
+const MOST_LINES = { helper: 65, shapes: 100, all: 1250 };
 /** How many other files a helper may use. One that needs more has more than one job. */
 const MOST_PARTS = 3;
 

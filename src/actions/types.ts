@@ -55,7 +55,7 @@ export interface Added<Input = any, Answer = any> {
 }
 
 /** One thing that can be done. With `refused` it cannot be done now, and `why` says what stands in the way. */
-export interface Offer extends Pick<Action, 'does' | 'takes' | 'reads' | 'writes'>, Partial<No> {
+export interface Offer extends Pick<Action, 'does' | 'takes'>, Partial<No> {
   readonly action: string;
 }
 
@@ -68,8 +68,9 @@ export interface Ended {
   /** What the app lets it hear of the answer. */
   readonly say?: unknown;
   readonly why?: string;
-  /** Whether it has changed something. When it did not work, only `no` makes it safe to ask again. */
-  readonly changed: 'yes' | 'no' | 'not known';
+  /** All that it has changed, by name, with the values as they are now. `null`: it is gone, or nobody can say it. When it
+   * did not work, only `{}` makes it safe to ask again. */
+  readonly changes: Changes | 'not known';
 }
 /** Nothing has happened. */
 export interface Refusal extends No {
@@ -84,13 +85,53 @@ export interface Refusal extends No {
 /** All that an agent hears of what it has asked for. It is plain data, and `JSON` leaves out `yes`. */
 export type Heard = Ended | Refusal;
 
+/** A step, as an agent gets to see it. `incomplete`: nobody has said all that it has changed. */
+export interface Seen extends Pick<StepRow, 'action' | 'input' | 'ended' | 'why' | 'changed' | 'incomplete'> {
+  /** Its name. It is there again under this name when it has said something more. */
+  readonly step: string;
+  readonly by: ActorKind;
+  readonly approvedBy?: ActorKind;
+}
+/** What an agent has to know. It is plain data, and stays short in a large app. */
+export interface Look<State extends object = any> {
+  /** What can be done now. What it has looked for comes first, also when that cannot be done now. Then what is new. */
+  readonly offers: readonly Offer[];
+  /** The names of what cannot be done now, once for each reason. */
+  readonly notNow: readonly { readonly why: readonly unknown[]; readonly actions: readonly string[] }[];
+  /** How many it has found with its words: at most ten, and for a very name only this one. They come first in `offers`. */
+  readonly found?: number;
+  /** How many there are beside all these. */
+  readonly more?: number;
+  /** The last steps, in the order in which each began or first said something since it looked last, its own too. Only those
+   * that were done are left out, and none that a person has said yes to. */
+  readonly happened: readonly Seen[];
+  /** How many steps were left out. */
+  readonly earlier?: number;
+  readonly state: Partial<State>;
+}
+
+/** One call of a model: it asks for something, or looks. `call` is its name in the run. */
+export type Call =
+  | { readonly ask: string; readonly input?: unknown; readonly call?: string }
+  | { readonly look?: string; readonly ask?: undefined };
+/** All that a model wants at once. An `async function*` can make each call when its turn comes. */
+export type Calls = Iterable<Call> | AsyncIterable<Call>;
+/** What a model gets for a call. `now` is a new look, and comes when it would have to look before it goes on. */
+export type Answer<State extends object = any> = (Heard & { readonly now?: Look<State> }) | Look<State>;
+/** Asks a person, and says who has said yes. */
+export type Confirm = (question: readonly unknown[]) => Decided | Promise<Decided>;
+type Decided = NotAnAgent | false | null | undefined | void;
+
 export type AgentInput = 'agent' | (Exclude<ActorInput, string> & { readonly kind: 'agent' });
 /** An agent at work. It remembers what it has seen, so make one for each run, and let it look first. */
 export interface Agent<State extends object = any> {
-  /** What it has to know: what can be done now, what has happened since it looked last, and the state. */
-  look(): { readonly offers: Offer[]; readonly happened: StepRow[]; readonly state: Partial<State> };
+  /** What it has to know. With words, what has them comes first. With the very name of an action, that one is told in full. */
+  look(words?: string): Look<State>;
   /** Does it, unless something stands in the way. The promise never rejects. `call` is the name of the call in the run. */
   ask(name: string, input?: unknown, call?: string): Promise<Heard>;
+  /** All that a model wants at once, one after the other, with an answer for each. Where it has to read an answer before it
+   * goes on, the rest is `not done`. The promise never rejects. When `calls` itself breaks, that is the last answer. */
+  turn(calls: Calls, confirm?: Confirm): Promise<Answer<State>[]>;
 }
 
 export interface Actions<State extends object = any> {

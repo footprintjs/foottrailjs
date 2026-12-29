@@ -1,6 +1,6 @@
 {
   "name": "foottrailjs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "What can be done in an app, and what has happened there, for people and for agents: a foottrace record of each thing that somebody does",
   "license": "MIT",
   "author": "Sanjay Krishna Anbalagan <sanjay@footprintjs.dev>",
@@ -24,7 +24,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22"
   },
   "types": "./dist/index.d.ts",
   "exports": {
@@ -52,7 +52,7 @@
     "check": "npm run format && npm run typecheck && npm run build && npm run test:coverage && npm run test:examples && npm run spec && npm run sessions && npm run acts"
   },
   "dependencies": {
-    "foottrace": "^4.6.3"
+    "foottrace": "^2.1.0 || ^3.1.0 || ^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

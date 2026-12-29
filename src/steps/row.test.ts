@@ -44,6 +44,15 @@ test('`{}` says nothing more than what was said, so what nobody knows stays unkn
   assert.deepEqual(incomplete(word({ ended: 'done', changed: ['paid'] }), untold), ['changed']);
 });
 
+test('when something has changed and nobody has said what, that is missing, however it ends', () => {
+  const incomplete = (...words: Word[]) => rowOf(head, words).incomplete;
+  const landed = word({ isUntold: true, unseen: ['changes'] });
+  assert.deepEqual(incomplete(landed), ['changed']);
+  assert.deepEqual(incomplete(landed, word({ ended: 'done' })), ['changed'], '`{}` says: nothing more');
+  assert.equal(incomplete(landed, word({ ended: 'done', changed: ['paid'] })), undefined);
+  assert.deepEqual(incomplete(word({ ended: 'done', changed: ['paid'] }), landed), ['changed'], 'it came later');
+});
+
 test('it names what cannot be written down, of the beginning and of each word', () => {
   const { unseen } = rowOf({ ...head, unseen: ['input'] }, [word({ unseen: ['a'] }), word({ unseen: ['a', 'b'] })]);
   assert.deepEqual(unseen, ['input', 'a', 'b']);

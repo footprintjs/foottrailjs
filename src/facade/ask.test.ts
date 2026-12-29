@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStore, type Action, type Heard, type Refusal } from '../actions/index.ts';
+import { createStore, type Action, type Ended, type Heard, type Refusal } from '../actions/index.ts';
 import { actorOf } from '../actor/index.ts';
 import { createKnowing } from '../news/index.ts';
-import type { TrailOptions } from '../steps/index.ts';
+import type { Step, TrailOptions } from '../steps/index.ts';
 import { action, breaks, newCore, soon } from '../testing/index.ts';
 import { ask } from './ask.ts';
 
@@ -15,13 +15,13 @@ function agent(given: Partial<Action> = {}, options?: TrailOptions) {
   const store = createStore();
   store.add('send', action(given));
   const knowing = createKnowing(book.moves, book.has);
-  const asks = (input?: unknown, name = 'send') =>
-    ask(own.core, store, { name, input, by, knowing, hears: knowing.asks() });
+  const asks = (input?: unknown, name = 'send', knows = knowing) =>
+    ask(own.core, store, { name, input, by, knowing: knows, hears: knows.asks() });
   /** What it hears when it is refused. */
   const no = async (input?: unknown, name?: string) => (await asks(input, name)) as Refusal;
   /** A person changes something. */
   const person = (changes?: object) => begin('open', { by: 'user' }).done(changes);
-  const looks = () => knowing.looks(store.names().map(store.speaking));
+  const looks = () => knowing.looks(store.names().map((name) => [name, store.speaking(name)]));
   looks();
   /** Another action that it has seen. */
   const offers = (name: string, given: Partial<Action> = {}) => (store.add(name, action(given)), looks());
@@ -35,7 +35,7 @@ test('it runs in the same moment, with the very input, and the agent hears how i
   const { asks, rows } = agent({ run: (given) => (ran = given), tells: () => ({ changes: { sent: 1 }, say: 'Sent' }) });
   const heard = asks(input);
   assert.equal(ran, input);
-  assert.deepEqual(await heard, { ended: 'done', step: 'send#0', say: 'Sent', changed: 'yes' });
+  assert.deepEqual(await heard, { ended: 'done', step: 'send#0', say: 'Sent', changes: { sent: 1 } });
   assert.deepEqual(rows()[0].by, by);
 });
 
@@ -44,7 +44,7 @@ test('it is refused before anything runs, nothing is written, and the listeners 
   offers('print', { run: undefined });
   offers('open', { run: assert.fail, needs: breaks() });
   const all = [
-    ['sent', 'no such action', ['There is: send, print, open.']],
+    ['sent', 'no such action', ['Nothing has this name. See what there is, or look for it with other words.']],
     ['print', 'not now', ['The app has nothing to run for it now.']],
     ['send', 'does not fit', ['Too much']],
     ['open', 'cannot tell', ['The rule `needs` broke.']],
@@ -52,10 +52,6 @@ test('it is refused before anything runs, nothing is written, and the listeners 
   for (const [name, refused, why] of all) assert.deepEqual(await no(7, name), { refused, why });
   await soon();
   assert.deepEqual([rows(), refused()], [[], all]);
-  const empty = newCore();
-  const knowing = createKnowing(empty.core.book.moves, empty.core.book.has);
-  const asking = { name: 'send', by, knowing, hears: knowing.asks() };
-  assert.deepEqual((await ask(empty.core, createStore(), asking) as Refusal).why, ['There is: none.']); // prettier-ignore
 });
 
 test('when nobody can say what happened meanwhile, only that is said', async () => {
@@ -70,7 +66,7 @@ test('when something that it uses has changed since it looked, it has to look ag
   const { asks, no, person, looks } = agent({ ...uses, needs: ({ state }) => state.lock === 'on' && 'It is locked' });
   for (const changes of [{ order: 'B' }, { sent: false }, { lock: 'off' }, undefined]) {
     person(changes);
-    const why = ['You have not seen how things are now. Look first.'];
+    const why = ['You have not seen how things are now. Look for this action by its name first.'];
     assert.deepEqual(await no(), { refused: 'gone on', why }, JSON.stringify(changes));
     looks();
   }
@@ -127,6 +123,23 @@ test('it gets what was offered to it: another window can stand under the same na
   assert.equal((await no(undefined, 'print')).refused, 'gone on', 'nor has it seen this one');
 });
 
+test('of one it knows only the name: it hears what stands in the way, but it can do nothing before it has seen it', async () => {
+  const { asks, no, person, looks, core } = agent({ ...uses, needs: ({ state }) => !state.order && 'No order', confirm: ({ input }) => input && 'Send it?' }); // prettier-ignore
+  const knowing = createKnowing(core.book.moves, core.book.has);
+  const names = () => knowing.looks([]);
+  const blind = async (input?: unknown) => {
+    const { refused } = (await asks(input, 'send', knowing)) as Refusal;
+    return refused;
+  };
+  names();
+  assert.equal(await blind(), 'not now');
+  person({ order: 'A' });
+  names();
+  assert.deepEqual([await blind(false), await blind('Ann')], ['gone on', 'gone on'], 'nor is a person asked');
+  looks();
+  assert.deepEqual([(await no('Ann')).refused, (await asks(false)).ended], ['needs a yes', 'done']);
+});
+
 test('what it has done itself is no news, until its step says something more', async () => {
   const { asks, no, offers } = agent({ ...uses, run: (_, step) => step, tells: () => ({ changes: { order: 'B' } }) });
   let step: Parameters<NonNullable<Action['run']>>[1];
@@ -177,22 +190,46 @@ test('what a step says after its answer was made does not stand in it, so it is 
 test('it breaks: the agent hears why, and nobody is left with an error that nobody caught', async () => {
   for (const run of [breaks('cut'), async () => breaks('cut')()]) {
     const heard = await agent({ run }).asks();
-    assert.deepEqual(heard, { ended: 'failed', step: 'send#0', why: 'cut', changed: 'not known' });
+    assert.deepEqual(heard, { ended: 'failed', step: 'send#0', why: 'cut', changes: 'not known' });
   }
 });
 
 test('an answer that breaks when somebody looks at it leaves nobody waiting', async () => {
   const { proxy, revoke } = Proxy.revocable({}, {});
   revoke();
-  const { asks, rows } = agent({ run: () => proxy });
-  assert.deepEqual(await asks(), { ended: 'done', step: 'send#0', changed: 'not known' });
+  const { asks, rows } = agent({ run: () => proxy, tells: undefined });
+  assert.deepEqual(await asks(), { ended: 'done', step: 'send#0', changes: 'not known' });
   assert.equal(rows()[0].ended, 'done');
 });
 
-test('it hears that something has changed when the app says so, also when the value is the same again', async () => {
+test('it hears what has changed when the app says so, also when the value is the same again', async () => {
   const { asks } = agent({ tells: () => ({ failed: 'Not filed', changes: { sent: true } }) });
-  const changed = async () => ((await asks()) as { changed: string }).changed;
-  assert.deepEqual([await changed(), await changed()], ['yes', 'yes'], 'a second mail is one more mail');
+  const changes = async () => ((await asks()) as Ended).changes;
+  assert.deepEqual(
+    [await changes(), await changes()],
+    [{ sent: true }, { sent: true }],
+    'a second mail is one more mail',
+  );
+});
+
+test('when nobody has said all that its step has changed, it does not know how things are, and looks first', async () => {
+  const { asks, no, looks } = agent({ ...uses, tells: () => undefined });
+  assert.deepEqual(await asks(), { ended: 'done', step: 'send#0', changes: 'not known' });
+  assert.equal((await no()).refused, 'gone on');
+  looks();
+  assert.equal((await asks()).ended, 'done');
+});
+
+test('it hears the values as they are when the answer goes out, and nothing that is hidden', async () => {
+  const run = (_: unknown, { landed }: Step) => (
+    landed({ order: 'B', note: 'x', card: '4111' }),
+    person({ order: 'C' })
+  );
+  const { asks, person } = agent(
+    { ...uses, run, tells: () => ({ changes: { note: undefined } }) },
+    { redact: ['card'] },
+  );
+  assert.deepEqual(((await asks()) as Ended).changes, { order: 'C', note: null, card: 'REDACTED' });
 });
 
 test('the app itself says no: nothing happened, and no step is left', async () => {
@@ -224,7 +261,7 @@ test('what needs a yes waits for it. Then it runs with the same input, and the s
 
 test('what comes of a yes only the app hears, so to the agent it is news, whether it has looked meanwhile or not', async () => {
   for (const hasLooked of [true, false]) {
-    const { yes, looks, asks } = await question();
+    const { yes, looks, asks } = await question({ tells: () => ({ changes: { sent: 1 } }) });
     if (hasLooked) looks();
     assert.equal((await yes()).ended, 'done');
     assert.equal((await asks({ sum: 3 })).refused, 'gone on');

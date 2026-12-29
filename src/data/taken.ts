@@ -3,7 +3,7 @@
  *
  * What cannot be written down is taken out, as `undefined`: the value before it is not true any more.
  */
-import { isDeniedSegment, STATE_PATH_SEPARATOR } from 'foottrace/paths';
+import { isDeniedSegment } from 'foottrace/paths';
 import { attempt } from '../faults/index.ts';
 import { plainCopy } from './plain.ts';
 import type { Values } from './values.ts';
@@ -14,8 +14,8 @@ export interface Taken {
   readonly unseen: readonly string[];
 }
 
-/** foottrace does not take `prototype`, `constructor` and the like as names. */
-export const canBeAName = (key: string) => !isDeniedSegment(key) && !key.includes(STATE_PATH_SEPARATOR);
+/** foottrace does not take `prototype`, `constructor` and the like as names, nor one with the sign that it puts between two. */
+export const canBeAName = (key: string) => !isDeniedSegment(key) && !key.includes('\u001f');
 
 export function taken(values: Values): Taken {
   const all = Object.keys(values);
