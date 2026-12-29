@@ -15,6 +15,6 @@ export function heardOf({ id, ended, why, changed, incomplete }: StepRow, say: u
     step: id,
     say,
     why,
-    changes: incomplete?.includes('changed') ? 'not known' : changes,
+    changes: incomplete?.includes('changed') ? 'not known' : Object.freeze(changes),
   });
 }

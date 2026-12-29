@@ -15,9 +15,13 @@ function judged(given: Partial<Action>, options: TrailOptions = {}, rules: reado
 
 test('each rule is asked with what there is to know, and what it looks at is noted', () => {
   const asked: object[] = [];
-  const rule = ({ state, ...rest }: Partial<Question>) => (asked.push(rest), state!.order === 'B' && 'Not this one');
+  const rule = ({ state, covered, ...rest }: Question) => (
+    asked.push(rest),
+    covered(state.order) === 'B' && 'Not this one'
+  );
   const confirm: Action['confirm'] = ({ state }) => [state.sum < 5 && !state.locked && 'Sure?'];
-  const { no, looked } = judged({ needs: rule, check: rule, confirm }, { start: { order: 'A', sum: 3 } });
+  const needs = rule as Action['needs'];
+  const { no, looked } = judged({ needs, check: rule, confirm }, { start: { order: 'A', sum: 3 } });
   assert.deepEqual([no, looked], [{ refused: 'needs a yes', why: ['Sure?'] }, ['order', 'sum', 'locked']]);
   assert.deepEqual(asked, [{ by }, { by, input: 'Ann' }]); // what has to be so first does not depend on the input
 });
@@ -69,6 +73,33 @@ test('what is hidden is hidden in a reason too, but not because of how the reaso
   assert.deepEqual(no!.why, [{ card: 'REDACTED', is: 'too old' }]);
 });
 
+test('a sentence can hold an input, without what is hidden in it', () => {
+  const confirm: Action['confirm'] = ({ input, covered }) => `Pay with ${JSON.stringify(covered(input))}?`;
+  const { asks } = judged({ confirm }, { redact: ['card'] });
+  const { no, to } = asks({ card: '4111', euros: 5 });
+  assert.deepEqual(no!.why, ['Pay with {"card":"REDACTED","euros":5}?']);
+  assert.notEqual(asks({ card: '4222', euros: 5 }).to, to, 'it is another question all the same');
+});
+
+test('it is plain data without what is hidden, so no bare text is told when anything is. What `noted` leaves out is told', () => {
+  const toldOf = (input: unknown, options: TrailOptions = {}) => {
+    let told: unknown;
+    const check: Action['check'] = ({ covered }) => ((told = covered(input)), false);
+    judge(newCore(options).core, { name: 'send', action: action({ check, noted: () => 'nothing' }), by }, ['check']);
+    return told;
+  };
+  class Order {
+    card = '4111';
+  }
+  const order = { card: '4111' };
+  const hidden = { card: 'REDACTED' };
+  const given = [order, { toJSON: () => order }, '4111', new Order(), null, undefined];
+  assert.deepEqual(given.map((each) => toldOf(each)), [order, order, '4111', 'REDACTED', null, undefined]); // prettier-ignore
+  const inCard = given.map((each) => toldOf(each, { redact: ['card'] }));
+  assert.deepEqual(inCard, [hidden, hidden, 'REDACTED', 'REDACTED', null, undefined]);
+  assert.equal(toldOf(order, { redact: ['input'] }), 'REDACTED');
+});
+
 test('a question holds all that it is about, also what is hidden, and another one is another', () => {
   const confirm: Action['confirm'] = ({ input }) => [{ is: 'Pay?', card: input.card }];
   const { asks, no } = judged({ confirm }, { redact: ['card'] });
@@ -78,11 +109,4 @@ test('a question holds all that it is about, also what is hidden, and another on
   assert.equal(asks({ card: '4111' }).to, to);
   assert.notEqual(asks({ card: '4222' }).to, to);
   assert.equal(judged({ check: () => 'Too much' }).to, undefined, 'only a question has a text');
-});
-
-test('nobody can say yes to what cannot be written down: it could be another one later', () => {
-  const { asks, faults } = judged({ confirm: () => 'Sure?' });
-  const { no, to } = asks({ to: new Map() });
-  const why = ['Nobody can write this input down, so nobody can say yes to it.'];
-  assert.deepEqual([no, to, faults.length], [{ refused: 'cannot tell', why }, undefined, 1]);
 });

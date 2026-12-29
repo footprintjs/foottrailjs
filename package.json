@@ -1,6 +1,6 @@
 {
   "name": "foottrailjs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "What can be done in an app, and what has happened there, for people and for agents: a foottrace record of each thing that somebody does",
   "license": "MIT",
   "author": "Sanjay Krishna Anbalagan <sanjay@footprintjs.dev>",
@@ -32,6 +32,22 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tools": {
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/tools/mcp.d.ts",
+      "default": "./dist/tools/mcp.js"
+    },
+    "./page": {
+      "types": "./dist/tools/page.d.ts",
+      "default": "./dist/tools/page.js"
+    },
+    "./takes": {
+      "types": "./dist/takes/index.d.ts",
+      "default": "./dist/takes/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -54,7 +70,16 @@
   "dependencies": {
     "foottrace": "^2.1.0 || ^3.1.0 || ^4.0.0"
   },
+  "peerDependencies": {
+    "@modelcontextprotocol/sdk": "^1.11.0"
+  },
+  "peerDependenciesMeta": {
+    "@modelcontextprotocol/sdk": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "^22.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.9.0"

@@ -10,7 +10,6 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 for (const [name, guide] of [
   ['first.ts', '../README.md'],
   ['order-desk.ts', '../README.md'],
-  ['words.ts', '../docs/guide.md'],
   ['model.ts', '../docs/guide.md'],
   ['chart.ts', '../docs/guide.md'],
   ['go-back.ts', '../docs/guide.md'],

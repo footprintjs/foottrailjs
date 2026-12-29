@@ -8,14 +8,14 @@ const can = (action: string, more: Partial<Offer> = {}): Offer => ({ action, doe
 const cannot = (action: string, ...why: unknown[]): Offer => can(action, { refused: 'not now', why });
 const step = (more: Partial<Record<keyof StepRow, unknown>> = {}) =>
   ({ id: 'send#0', at: 7, action: 'send', by: { kind: 'user' }, ended: 'done', changed: [], entries: ['send#0'], ...more }) as StepRow; // prettier-ignore
-const look = (given: { offers?: Offer[]; happened?: StepRow[] }, words = '') =>
-  shortLook({ offers: [], happened: [], state: {}, ...given }, words);
+const look = (given: Partial<Parameters<typeof shortLook>[0]>, words = '') =>
+  shortLook({ offers: [], upTo: given.offers?.length ?? 0, gone: [], happened: [], state: {}, ...given }, words);
 const names = (offers: readonly { action: string }[]) => offers.map(({ action }) => action);
 const many = (count: number, make: (name: string) => Offer) => Array.from({ length: count }, (_, n) => make(`a${n}`));
 
 test('it says in full what can be done now, and names the rest, once for each reason', () => {
   const offers = [cannot('pay', 'No order'), can('open', { takes: { id: 'text' } }), cannot('send', 'No order'), cannot('print', { page: 'stock' })]; // prettier-ignore
-  assert.deepEqual(shortLook({ offers, happened: [], state: { order: 'A' } }, ''), {
+  assert.deepEqual(look({ offers, state: { order: 'A' } }), {
     offers: [{ action: 'open', does: 'Does open', takes: { id: 'text' } }],
     notNow: [
       { why: ['No order'], actions: ['pay', 'send'] },
@@ -45,10 +45,44 @@ test('what somebody looks for comes first, and in full, also when it cannot be d
 test('it says how many have the words, as the rest follows them, and nothing about that when nobody has searched', () => {
   const offers = [can('open'), cannot('open-stock', 'Closed'), can('print')];
   assert.deepEqual(
-    ['open stock', 'open', 'refund', ''].map((words) => look({ offers }, words).found),
-    [2, 1, 0, undefined],
+    ['stock', 'open', 'refund', ''].map((words) => look({ offers }, words).found),
+    [1, 2, 0, undefined],
   );
   assert.deepEqual(names(look({ offers }, 'refund').offers), ['open', 'print']);
+});
+
+test('of many that fit it says ten, and how many it has left out: one of these can be what it needs', () => {
+  const offers = [...many(12, (name) => cannot(name, 'It is old')), can('a-new-one'), can('stock')];
+  const { offers: told, found, more } = look({ offers, upTo: 0 }, 'does');
+  assert.deepEqual([names(told).slice(0, 3), told.length, found, more], [['a-new-one', 'stock', 'a0'], 10, 10, 4]);
+  // News is told beside them, and nothing is counted twice.
+  const { offers: beside, notNow, more: left } = look({ offers: offers.reverse(), upTo: 13 }, 'does');
+  assert.deepEqual([beside.length, notNow[0].actions.length, left], [10, 3, 1]);
+});
+
+test('a very name is no reason to say nothing of the others that have it', () => {
+  const offers = [...many(12, (name) => can(`refund-${name}`)), cannot('refund', 'It is old'), can('print')];
+  const { offers: told, found, more } = look({ offers, upTo: 0 }, 'refund');
+  assert.deepEqual([names(told).slice(0, 2), told.length, found, more], [['refund', 'refund-a0'], 10, 10, 3]);
+});
+
+test('what it need not hear of is left out without a word, but for what it looks for', () => {
+  const offers = [can('print'), cannot('pay', 'No order'), can('open'), can('close'), cannot('send', 'No order'), can('open-stock')]; // prettier-ignore
+  const { offers: told, notNow, more, found } = look({ offers, upTo: 2 }, 'stock');
+  assert.deepEqual([names(told), notNow, more, found], [['open-stock', 'print'], [{ why: ['No order'], actions: ['pay'] }], undefined, 1]); // prettier-ignore
+  assert.deepEqual(names(look({ offers, upTo: 2 }, 'print').offers), ['print'], 'and nothing twice');
+  assert.deepEqual(names(look({ offers, upTo: 2 }).offers), ['print']);
+});
+
+test('what is not there any more is named first, so that nobody goes on to believe in it', () => {
+  const offers = [cannot('pay', 'No order')];
+  assert.deepEqual(look({ offers, gone: ['yes', 'no'] }).notNow, [
+    { why: ['It is not there any more.'], actions: ['yes', 'no'] },
+    { why: ['No order'], actions: ['pay'] },
+  ]);
+  const gone = names(many(42, can));
+  const { notNow, more } = look({ offers, gone });
+  assert.deepEqual([notNow[0].actions.length, notNow.length, more], [40, 1, 3], 'a large app cuts the end here too');
 });
 
 test('what is very long is told only to whoever looks for it by its name', () => {

@@ -98,7 +98,8 @@ export type TrailEvent =
 export interface TrailOptions<State extends object = Record<string, unknown>> {
   /** The state before the first step. It need not name everything. */
   readonly start?: NoInfer<Partial<State>>;
-  /** The names of what must not be told, such as `['card', 'mail']`. Each is hidden wherever it stands. */
+  /** The names of what must not be told, such as `['card', 'mail']`. Each is hidden wherever it stands, but not in what
+   * you write yourself, such as `does` and `takes`. */
   readonly redact?: readonly string[];
   /** Hears of what goes wrong beside the work of the app: a rule, a `look` or a listener that broke. Without it: the console. */
   readonly onFault?: (fault: unknown) => void;

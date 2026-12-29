@@ -6,16 +6,16 @@ type Move = { readonly step: string; readonly touched?: readonly string[] };
 /**
  * @param moves All that has happened, in its order: a step began, or said something.
  * @param isThere Whether there is such a step. One that the app itself refused never happened.
+ * @param upTo Up to where of all that has happened it has read before. It has to look first all the same.
  */
-export function createKnowing(moves: () => readonly Move[], isThere: (step: string) => boolean) {
-  /** Up to here it has looked. */
-  let lookedTo = 0;
-  /** What it knows under each name, as of its last look. */
-  let told: ReadonlyMap<string, unknown> = new Map();
-  /** Its own steps since then, and up to where it has heard of each. */
+export function createKnowing(moves: () => readonly Move[], isThere: (step: string) => boolean, upTo = 0) {
+  /** What its last look has told. Until then nothing counts, whatever it has read before. */
+  let told: ReadonlySet<unknown> = new Set();
+  /** Its own steps since its last look, and up to where it has heard of each. */
   let own = new Map<string, number>();
-  const since = () => moves().slice(lookedTo);
+  const since = () => moves().slice(upTo);
   return {
+    upTo: () => upTo,
     /** The steps since it looked last. Its own are there too, as nobody knows what the app has handed on of them. */
     happened: () => [...new Set(since().map(({ step }) => step))].filter(isThere),
     /**
@@ -23,17 +23,20 @@ export function createKnowing(moves: () => readonly Move[], isThere: (step: stri
      * until it has ended. Without an answer: nobody knows all of the names.
      */
     news() {
-      const unseen = since().filter(({ step }, n) => lookedTo + n >= (own.get(step) ?? 0));
+      const unseen = since().filter(({ step }, n) => upTo + n >= (own.get(step) ?? 0));
       return unseen.every(({ touched }) => touched) ? new Set(unseen.flatMap(({ touched }) => touched!)) : undefined;
     },
     /** It looks, and knows these now, and nothing older: another one can have come under the same name. */
-    looks(offers: Iterable<readonly [name: string, offer: unknown]>) {
-      lookedTo = moves().length;
+    looks(offers: Iterable<unknown>) {
+      upTo = moves().length;
+      told = new Set(offers);
       own = new Map();
-      told = new Map(offers);
     },
-    /** Whether it knows this very thing. Another one can stand under the same name now, or stood there when it looked. */
-    isTold: (name: string, offer: unknown) => told.get(name) === offer,
+    /**
+     * Whether it knows this very thing, and may act on that. Another one can stand under the same name now, or stood there
+     * when it looked.
+     */
+    isTold: (offer: unknown) => told.has(offer),
     /** It asks, and hears how its step has gone, up to a place. Once it has looked again, it waits for that no more. */
     asks() {
       const mine = own;

@@ -37,3 +37,8 @@ test('when nobody has said all that it has changed, it hears that: only `{}` mak
   assert.equal(changes({ incomplete: ['changed'] }), 'not known');
   assert.equal(changes({ incomplete: ['changed', 'reads'], changed: ['sent'] }), 'not known');
 });
+
+test('nobody can change it for the next one who hears it', () => {
+  const { changes } = heardOf(row({ changed: ['sent'] }), undefined, { sent: 3 });
+  assert.throws(() => delete (changes as Record<string, unknown>).sent, TypeError);
+});

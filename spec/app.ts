@@ -46,7 +46,7 @@ export function createApp() {
   }
   /** All that an agent hears. What only the app can use is taken out. */
   function plain(answer: Answer) {
-    const { yes: question, ...all } = answer as Refusal;
+    const { yes: question, no, ...all } = answer as Refusal;
     if (question) yes = question;
     return all;
   }

@@ -1,6 +1,7 @@
 /** May it be done? One job: ask the rules of an action, and say what stands in the way. Nothing runs. */
 import { noOf, verdictOf, type No, type Rule } from '../checks/index.ts';
-import { attempt } from '../faults/index.ts';
+import { HIDDEN } from '../hiding/index.ts';
+import { headOf } from '../steps/index.ts';
 import type { Core } from './core.ts';
 import type { Wish } from './wish.ts';
 import { textOf } from './yes.ts';
@@ -16,14 +17,17 @@ export interface Judged {
 
 const BEHIND: Judged = { no: noOf('cannot tell', ['Nobody could read what happened meanwhile.']), looked: [] };
 const NOTHING: Judged = { no: noOf('not now', ['The app has nothing to run for it now.']), looked: [] };
-const NOT_PLAIN = noOf('cannot tell', ['Nobody can write this input down, so nobody can say yes to it.']);
 
 /** When nobody can be sure, only that is said. */
-export function judge(core: Core, { action, by, input }: Wish, rules: readonly Rule[]): Judged {
+export function judge(core: Core, { name, action, by, input }: Wish, rules: readonly Rule[]): Judged {
   if (!core.isRead()) return BEHIND;
-  if (!action.run) return NOTHING;
+  if (!action.run && !action.looks) return NOTHING;
   const names = new Set<string>();
-  const now = { state: core.memory.look((name) => names.add(name)), by };
+  const covered = (given: unknown) => {
+    const { input, unseen } = headOf(name, { by, input: given }, core.hiding, Date.now);
+    return unseen ? HIDDEN : input;
+  };
+  const now = { state: core.memory.look((name) => names.add(name)), by, covered };
   const question = { needs: now, check: { ...now, input }, confirm: { ...now, input } };
   const own = rules.filter((rule) => action[rule]);
   const no = verdictOf(own, (rule) => action[rule]!(question[rule] as never), core.onFault);
@@ -32,7 +36,5 @@ export function judge(core: Core, { action, by, input }: Wish, rules: readonly R
   if (lost.length) return { no: noOf('cannot tell', lost), looked };
   if (!no) return { looked };
   const told = noOf(no.refused, core.hiding.cover('', no.why) as No['why']);
-  if (no.refused !== 'needs a yes') return { no: told, looked };
-  const to = attempt(() => textOf(no.why, input), undefined, core.onFault);
-  return to ? { no: told, looked, to } : { no: NOT_PLAIN, looked };
+  return no.refused === 'needs a yes' ? { no: told, looked, to: textOf(no.why, input) } : { no: told, looked };
 }

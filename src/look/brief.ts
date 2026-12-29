@@ -8,6 +8,6 @@ export function briefText(text: string): string {
   return letters.length > MOST_LETTERS.text ? `${letters.slice(0, MOST_LETTERS.text - 1).join('')}…` : text;
 }
 
-/** Nobody has looked yet whether it is plain data. When it is none, it stays as it is. */
+/** The app can have changed it, so that JSON cannot write it any more. No answer gets lost over that. */
 export const briefValue = (value: unknown, instead: string): unknown =>
-  attempt(() => JSON.stringify(value).length > MOST_LETTERS.value, false) ? instead : value;
+  attempt(() => (JSON.stringify(value) ?? '').length > MOST_LETTERS.value, true) ? instead : value;
