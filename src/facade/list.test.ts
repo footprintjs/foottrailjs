@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Step } from '../steps/index.ts';
-import type { Actions } from '../actions/index.ts';
-import { action, never, soon } from '../testing/index.ts';
+import type { Actions, Look, Refusal } from '../actions/index.ts';
+import type { Actor } from '../actor/index.ts';
+import { action, breaks, never, soon } from '../testing/index.ts';
 import { createActions } from './list.ts';
 import { createTrail } from './trail.ts';
 
@@ -181,4 +182,105 @@ test('whoever listens hears of each word of a step, and of each no', async () =>
   void agent.ask('sent');
   await soon();
   assert.deepEqual(heard, ['at work', 'at work', 'done', 'no such action']);
+});
+
+test('what only looks something up: the agent gets it after a look, a person too, and no line is written', async () => {
+  const trail = createTrail<{ order: string }>({ start: { order: '' } });
+  const list = createActions(trail);
+  const looks = (about: string) => [`${about} 1`, `${about} 2`];
+  const rows = list.add('rows', {
+    does: 'Shows rows',
+    takes: 'a name',
+    check: ({ input }) => !input && 'Of what?',
+    looks,
+  });
+  const open = list.add('open', { does: 'Opens', run: () => 1, tells: () => ({ changes: { order: 'B' } }) });
+  const agent = list.agent();
+  assert.equal((await agent.ask('rows', 'order')).refused, 'gone on', 'nobody has told it what it takes');
+  agent.look();
+  open.press(undefined);
+  assert.deepEqual(await agent.ask('rows', 'order'), { ended: 'done', say: ['order 1', 'order 2'], changes: {} });
+  assert.equal((await agent.ask('rows', '')).refused, 'does not fit');
+  assert.deepEqual(rows.press('item'), ['item 1', 'item 2']);
+  assert.deepEqual(
+    trail.steps().map(({ action }) => action),
+    ['open'],
+  );
+});
+
+test('when a person says no, the action hears once from whom, with its input, and a yes comes too late', async () => {
+  const list = createActions(createTrail());
+  const input = { sum: 5 };
+  const nos: unknown[] = [];
+  let ran = 0;
+  const declined = (given: unknown, who: Actor) => void nos.push([given, who.id]);
+  list.add('send', { does: 'Sends', confirm: () => 'Send it?', declined, run: () => (ran += 1) });
+  const agent = list.agent();
+  agent.look();
+  const [answer] = await agent.turn([{ ask: 'send', input }], () => false);
+  assert.deepEqual([answer, nos], [{ refused: 'needs a yes', why: ['A person has said no'] }, [[input, undefined]]]);
+  const { yes, no } = await agent.ask('send', input);
+  (no!({ kind: 'user', id: 'ann' }), no!());
+  assert.deepEqual([(await yes!()).why, nos.slice(1), ran], [['A person has said no'], [[input, 'ann']], 0]);
+});
+
+test('when the action breaks as it hears of the no, the agent hears the same, and the app is told', async () => {
+  const faults: unknown[] = [];
+  const list = createActions(createTrail({ onFault: (fault) => faults.push(fault) }));
+  list.add('send', { does: 'Sends', confirm: () => 'Send it?', declined: breaks('closed'), run: () => {} });
+  const agent = list.agent();
+  agent.look();
+  const answers = await agent.turn([{ ask: 'send' }], () => false);
+  assert.deepEqual([answers, faults], [[{ refused: 'needs a yes', why: ['A person has said no'] }], ['closed']]);
+});
+
+test('a look gives the answer of what only looks something up, and never does anything else', async () => {
+  const trail = createTrail();
+  const list = createActions(trail);
+  let ran = 0;
+  list.add('rows', { does: 'Shows rows', looks: ({ from = 1 }: { from?: number }) => [from, from + 1] });
+  list.add('send', { does: 'Sends', run: () => (ran += 1) });
+  const agent = list.agent();
+  const [look] = await agent.turn([{}]);
+  assert.deepEqual(
+    (look as Look).offers.map(({ action, looks }) => [action, looks]),
+    [
+      ['rows', true],
+      ['send', undefined],
+    ],
+  );
+  const answers = await agent.turn([
+    { look: 'rows', input: { from: 5 } },
+    { look: 'rows', input: {} },
+  ]);
+  assert.deepEqual(
+    answers,
+    [
+      [5, 6],
+      [1, 2],
+    ].map((say) => ({ ended: 'done', say, changes: {} })),
+  );
+  // Without an input it only hears about it, and what does something is never done by a look.
+  for (const [call, found] of [
+    [{ look: 'rows' }, 1],
+    [{ look: 'send', input: {} }, 1],
+    [{ look: 'nothing', input: {} }, 0],
+  ] as const) {
+    const [answer] = await agent.turn([call]);
+    assert.equal((answer as Look).found, found);
+  }
+  assert.deepEqual([ran, trail.steps()], [0, []]);
+});
+
+test('a look for what it knows only by name brings a new look that tells all of it. News does not stand in the way', async () => {
+  const trail = createTrail();
+  const list = createActions(trail);
+  list.add('rows', { does: 'Shows rows', takes: 'How many. '.repeat(200), looks: (given) => given });
+  const agent = list.agent();
+  agent.look();
+  const [refused] = (await agent.turn([{ look: 'rows', input: 2 }])) as [Refusal & { now: Look }];
+  assert.deepEqual([refused.refused, refused.now.offers[0].takes], ['gone on', 'How many. '.repeat(200)]);
+  trail.begin('scroll', { by: 'user' }).done({ place: 7 });
+  trail.begin('leave', { by: 'user' }).noAnswer('cut'); // nobody knows what that one has changed
+  assert.deepEqual(await agent.turn([{ look: 'rows', input: 2 }]), [{ ended: 'done', say: 2, changes: {} }]);
 });

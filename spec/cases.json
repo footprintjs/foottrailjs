@@ -4118,12 +4118,7 @@
             "step": "save#0",
             "changes": "not known",
             "now": {
-              "offers": [
-                {
-                  "action": "save",
-                  "does": "Saves it"
-                }
-              ],
+              "offers": [],
               "notNow": [],
               "happened": [
                 {
@@ -6190,7 +6185,7 @@
     }
   },
   {
-    "case": "list: an agent looks for something: what fits its words best comes first, and by its name also what cannot be done now",
+    "case": "list: an agent looks for something: what fits its words best comes first, and by its name also what cannot be done now. It hears nothing again that is as before",
     "start": {},
     "do": [
       {
@@ -6249,14 +6244,6 @@
               "does": "Pays it",
               "refused": "not now",
               "why": ["Choose an order"]
-            },
-            {
-              "action": "open",
-              "does": "Opens an order"
-            },
-            {
-              "action": "note",
-              "does": "Puts a note on the open order"
             }
           ],
           "found": 1,
@@ -6267,7 +6254,7 @@
       },
       {
         "look": "agent",
-        "for": "refund",
+        "for": "open",
         "sees": {
           "offers": [
             {
@@ -6279,13 +6266,19 @@
               "does": "Puts a note on the open order"
             }
           ],
+          "found": 2,
+          "notNow": [],
+          "happened": [],
+          "state": {}
+        }
+      },
+      {
+        "look": "agent",
+        "for": "refund",
+        "sees": {
+          "offers": [],
           "found": 0,
-          "notNow": [
-            {
-              "why": ["Choose an order"],
-              "actions": ["pay"]
-            }
-          ],
+          "notNow": [],
           "happened": [],
           "state": {}
         }
@@ -6387,7 +6380,7 @@
         "for": "row-45",
         "finds": [],
         "leavesOut": {
-          "more": 5,
+          "more": 0,
           "earlier": 0
         }
       },
@@ -6712,7 +6705,7 @@
     }
   },
   {
-    "case": "list: when something else can be done now, a new look comes with the answer and says that first, and what else the agent wanted is not done",
+    "case": "list: when something else can be done now, a new look comes with the answer and says only that, and what else the agent wanted is not done",
     "start": {},
     "do": [
       {
@@ -6761,10 +6754,6 @@
                 {
                   "action": "pay",
                   "does": "Pays it"
-                },
-                {
-                  "action": "open",
-                  "does": "Opens an order"
                 }
               ],
               "notNow": [],
@@ -6820,6 +6809,129 @@
     }
   },
   {
+    "case": "list: such a new look also says what is not there any more, what cannot be done for another reason now, and what has come and cannot be done yet",
+    "start": {},
+    "do": [
+      {
+        "add": "open",
+        "does": "Opens an order",
+        "reads": [],
+        "writes": ["order"]
+      },
+      {
+        "add": "send",
+        "does": "Sends it",
+        "reads": ["order", "address"],
+        "writes": ["sent"],
+        "needs": {
+          "order": "Choose an order",
+          "address": "Say where to"
+        }
+      },
+      {
+        "add": "help",
+        "does": "Shows the help",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "look": "agent",
+        "finds": []
+      },
+      {
+        "remove": "help"
+      },
+      {
+        "add": "refund",
+        "does": "Pays it back",
+        "reads": ["paid"],
+        "writes": ["paid"],
+        "needs": {
+          "paid": "Nothing is paid"
+        }
+      },
+      {
+        "turn": "agent",
+        "calls": [
+          {
+            "ask": "open",
+            "tells": {
+              "changes": {
+                "order": "B-20"
+              }
+            }
+          }
+        ],
+        "hears": [
+          {
+            "ended": "done",
+            "step": "open#0",
+            "changes": {
+              "order": "B-20"
+            },
+            "now": {
+              "offers": [],
+              "notNow": [
+                {
+                  "why": ["It is not there any more."],
+                  "actions": ["help"]
+                },
+                {
+                  "why": ["Say where to"],
+                  "actions": ["send"]
+                },
+                {
+                  "why": ["Nothing is paid"],
+                  "actions": ["refund"]
+                }
+              ],
+              "happened": [
+                {
+                  "step": "open#0",
+                  "action": "open",
+                  "by": "agent",
+                  "ended": "done",
+                  "changed": ["order"]
+                }
+              ],
+              "state": {
+                "order": "B-20"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "look": "agent",
+        "sees": {
+          "offers": [
+            {
+              "action": "open",
+              "does": "Opens an order"
+            }
+          ],
+          "notNow": [
+            {
+              "why": ["Say where to"],
+              "actions": ["send"]
+            },
+            {
+              "why": ["Nothing is paid"],
+              "actions": ["refund"]
+            }
+          ],
+          "happened": [],
+          "state": {
+            "order": "B-20"
+          }
+        }
+      }
+    ],
+    "then": {
+      "steps": [["open#0", "agent", "done"]]
+    }
+  },
+  {
     "case": "list: things are not as the agent has seen them, or nothing has the name: a new look says how they are, and what it wanted comes first",
     "start": {},
     "do": [
@@ -6866,10 +6978,6 @@
                 {
                   "action": "save",
                   "does": "Saves the note"
-                },
-                {
-                  "action": "open",
-                  "does": "Opens an order"
                 }
               ],
               "found": 1,
@@ -6910,10 +7018,6 @@
                 {
                   "action": "save",
                   "does": "Saves the note"
-                },
-                {
-                  "action": "open",
-                  "does": "Opens an order"
                 }
               ],
               "found": 1,
@@ -7054,16 +7158,7 @@
               "paid": true
             },
             "now": {
-              "offers": [
-                {
-                  "action": "pay",
-                  "does": "Pays"
-                },
-                {
-                  "action": "print",
-                  "does": "Prints"
-                }
-              ],
+              "offers": [],
               "notNow": [],
               "happened": [
                 {
@@ -7201,10 +7296,6 @@
               {
                 "action": "save",
                 "does": "Saves it"
-              },
-              {
-                "action": "open",
-                "does": "Opens an order"
               }
             ],
             "found": 1,

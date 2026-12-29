@@ -13,6 +13,7 @@ const UNKNOWN = actorOf('unknown');
 export function press(core: Core, wish: Omit<Wish, 'by'>, by: ActorInput): unknown {
   const own = { ...wish, by: attempt(() => actorOf(by), UNKNOWN, core.onFault) };
   if (own.by.kind === 'agent') throw new TypeError(`An agent asks for ${own.name}. Here it would not be checked.`);
+  if (own.action.looks) return own.action.looks(own.input);
   if (!own.action.run) throw new TypeError(`${own.name} has nothing to run.`);
   core.before();
   const { no, looked } = judge(core, own, ['needs', 'check']);

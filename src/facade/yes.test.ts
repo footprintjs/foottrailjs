@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { textOf, yesTo, type Yes } from './yes.ts';
+import { answersTo, textOf, type Yes } from './yes.ts';
 
 const heard = { refused: 'gone on', why: [] } as const;
 /** A question, and what it was asked again with. */
 function question() {
   const again: Yes[] = [];
   const since = {} as Yes['since'];
-  const yes = yesTo({ to: 'Sure?', since }, async (given) => (again.push(given), heard));
-  return { yes, again, since };
+  const goOn = async (given: Yes) => (again.push(given), heard);
+  const nos: string[] = [];
+  const { yes, no } = answersTo({ to: 'Sure?', since }, goOn, (who) => nos.push(who.kind));
+  return { yes, no, again, nos, since };
 }
 
 test('whoever says yes says it to this question, and the agent hears what came of it', async () => {
@@ -26,10 +28,30 @@ test('it counts once: whoever clicks twice hears the same', () => {
   assert.equal(again.length, 1);
 });
 
+test('a no counts once too, and after it a yes does nothing. After a yes, a no comes too late', async () => {
+  const { yes, no, again, nos } = question();
+  (no(), no());
+  assert.deepEqual(await yes(), { refused: 'needs a yes', why: ['A person has said no'] });
+  assert.deepEqual([again, nos], [[], ['user']]);
+  const other = question();
+  void other.yes();
+  other.no();
+  assert.deepEqual([other.again.length, other.nos], [1, []]);
+});
+
+test('in the middle of its own yes nothing else counts: such as a window that closes, which means no elsewhere', async () => {
+  const said: unknown[] = [];
+  const goOn = async () => (said.push('begins', no(), yes()), heard);
+  const { yes, no } = answersTo({ to: 'Sure?', since: {} as Yes['since'] }, goOn, () => said.push('declined'));
+  const first = yes();
+  assert.deepEqual(said, ['begins', undefined, first]);
+  assert.equal(await first, heard);
+});
+
 test('an agent cannot say it, nor the event of a click, and the question stays open', () => {
-  const { yes, again } = question();
+  const { yes, no, again } = question();
   for (const wrong of ['agent', { kind: 'agent' }, { type: 'click' }])
-    assert.throws(() => yes(wrong as never), TypeError);
+    for (const decide of [yes, no]) assert.throws(() => decide(wrong as never), TypeError);
   assert.equal(again.length, 0);
   void yes('user');
   assert.equal(again.length, 1);
@@ -42,13 +64,4 @@ test('the text is another one when the question or the input is', () => {
     assert.notEqual(other, text);
   assert.notEqual(textOf(['Really?'], { to: 'Ann', lines: [1] }), text);
   assert.notEqual(textOf(['Sure?'], 'Ann'), textOf(['Sure?'], 'Bob'));
-});
-
-test('an input that is no plain data has no text, as nobody would notice that it is another one now', () => {
-  class Order {
-    sum = 5;
-  }
-  for (const input of [new Map(), { to: 'Ann', picture: new Map() }, new Order(), () => {}])
-    assert.throws(() => textOf(['Sure?'], input), TypeError);
-  assert.equal(textOf(['Sure?'], undefined), textOf(['Sure?'], undefined));
 });

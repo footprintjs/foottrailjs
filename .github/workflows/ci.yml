@@ -44,11 +44,11 @@ jobs:
       - name: The package works in a new app
         run: sh check/packed.sh "$RUNNER_TEMP"/foottrailjs-*.tgz "$RUNNER_TEMP/app"
 
-  older: # an app may have to stay with an older foottrace, and must not get a second one for the trail
+  older: # an app may have to stay with older packages, and must not get a second foottrace for the trail
     strategy:
       fail-fast: false
       matrix:
-        foottrace: ['2.1.0', '3.1.0', '4.0.0']
+        package: ['foottrace@2.1.0', 'foottrace@3.1.0', 'foottrace@4.0.0', '@modelcontextprotocol/sdk@1.11.0']
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -60,7 +60,7 @@ jobs:
           node-version: '24.21.0'
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: npm install --no-save --ignore-scripts foottrace@${{ matrix.foottrace }}
+      - run: npm install --no-save --ignore-scripts ${{ matrix.package }}
       - run: npm test
       - run: npm run spec
       - run: npm run sessions

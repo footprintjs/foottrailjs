@@ -23,6 +23,17 @@ test('it has only the parts that were given, and what it takes stays the very th
   assert.equal(action.takes, takes);
 });
 
+test('what a model could not read is refused at once, or the look at it would break in the middle of the work', () => {
+  const holdsItself: { self?: object } = {};
+  holdsItself.self = holdsItself;
+  for (const takes of [holdsItself, { most: 7n }, { toJSON: () => assert.fail() }])
+    assert.throws(
+      () => actionOf('send', { does: 'Sends', takes }),
+      /^TypeError: JSON cannot write down what send takes/,
+    );
+  for (const takes of [undefined, null, () => {}, 'a text']) assert.equal(actionOf('send', { does: 'Sends', takes }).takes ?? null, takes ?? null); // prettier-ignore
+});
+
 test('an action of a class keeps its own, and can have more', () => {
   class Send implements Action {
     does = 'Sends';
@@ -46,6 +57,16 @@ test('what is of a wrong kind is refused too', () => {
     assert.throws(() => actionOf('send', { does: 'Sends', ...wrong } as never), TypeError, JSON.stringify(wrong));
   for (const wrong of [undefined, {}, { does: 7 }])
     assert.throws(() => actionOf('send', wrong as never), /Say what send does/);
+});
+
+test('what only looks something up fits at any time, and has nothing that belongs to doing', () => {
+  const looks = () => [1];
+  assert.equal(actionOf('rows', { does: 'Shows rows', looks }).anyTime, true);
+  for (const more of [{ run: looks }, { confirm: looks }, { declined: looks }, { tells: looks }, { writes: ['rows'] }])
+    assert.throws(
+      () => actionOf('rows', { does: 'Shows rows', looks, ...more } as never),
+      /rows only looks something up, so it has no/,
+    );
 });
 
 test('only `true` says that it fits at any time', () => {

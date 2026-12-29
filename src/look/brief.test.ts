@@ -20,8 +20,12 @@ test('half of a value would be a wrong one, so something else is said in its pla
   assert.equal(briefValue({ text: `${fits.text}b` }, 'Too long'), 'Too long');
 });
 
-test('what is no plain data stays as it is, and so does nothing', () => {
-  const holdsItself: { self?: object } = {};
-  holdsItself.self = holdsItself;
-  for (const value of [undefined, null, 7n, holdsItself, () => {}]) assert.equal(briefValue(value, 'Too long'), value);
+test('what JSON leaves out stays as it is, and so does nothing', () => {
+  for (const value of [undefined, null, () => {}]) assert.equal(briefValue(value, 'Too long'), value);
+});
+
+test('what JSON cannot write any more would cost the whole answer, so something else is said in its place', () => {
+  const holdsItself: { part?: object } = {};
+  holdsItself.part = holdsItself;
+  for (const value of [holdsItself, { most: 7n }]) assert.equal(briefValue(value, 'Look for it'), 'Look for it');
 });

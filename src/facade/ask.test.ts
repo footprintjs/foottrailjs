@@ -21,7 +21,7 @@ function agent(given: Partial<Action> = {}, options?: TrailOptions) {
   const no = async (input?: unknown, name?: string) => (await asks(input, name)) as Refusal;
   /** A person changes something. */
   const person = (changes?: object) => begin('open', { by: 'user' }).done(changes);
-  const looks = () => knowing.looks(store.names().map((name) => [name, store.speaking(name)]));
+  const looks = () => knowing.looks(store.names().map((name) => store.speaking(name)));
   looks();
   /** Another action that it has seen. */
   const offers = (name: string, given: Partial<Action> = {}) => (store.add(name, action(given)), looks());
@@ -29,12 +29,11 @@ function agent(given: Partial<Action> = {}, options?: TrailOptions) {
 }
 const uses = { reads: ['order'], writes: ['sent'] };
 
-test('it runs in the same moment, with the very input, and the agent hears how it went', async () => {
-  const input = {};
+test('it runs in the same moment, with its input, and the agent hears how it went', async () => {
   let ran: unknown;
   const { asks, rows } = agent({ run: (given) => (ran = given), tells: () => ({ changes: { sent: 1 }, say: 'Sent' }) });
-  const heard = asks(input);
-  assert.equal(ran, input);
+  const heard = asks({ sum: 5 });
+  assert.deepEqual(ran, { sum: 5 });
   assert.deepEqual(await heard, { ended: 'done', step: 'send#0', say: 'Sent', changes: { sent: 1 } });
   assert.deepEqual(rows()[0].by, by);
 });
@@ -243,8 +242,8 @@ test('the app itself says no: nothing happened, and no step is left', async () =
 /** An agent that needs a yes, and what it hears when it asks. */
 async function question(given: Partial<Action> = {}, input?: unknown) {
   const own = agent({ ...uses, confirm: ({ input }) => input?.sum > 100 && `Send ${input.sum}?`, ...given });
-  const { yes, ...no } = await own.no(input ?? { sum: 200 });
-  return { ...own, no, yes: yes! };
+  const { yes, no: declines, ...no } = await own.no(input ?? { sum: 200 });
+  return { ...own, no, yes: yes!, declines: declines! };
 }
 
 test('what needs a yes waits for it. Then it runs with the same input, and the step says who said it', async () => {
@@ -253,7 +252,7 @@ test('what needs a yes waits for it. Then it runs with the same input, and the s
   const { no, yes, rows, asks, looks } = await question({ run: (given) => (ran = given) }, input);
   assert.deepEqual([no, rows()], [{ refused: 'needs a yes', why: ['Send 200?'] }, []]);
   const heard: Heard = await yes({ kind: 'user', id: 'Ann' });
-  assert.deepEqual([ran === input, heard.ended, rows()[0].approved!.id, rows()[0].by], [true, 'done', 'Ann', by]);
+  assert.deepEqual([ran, heard.ended, rows()[0].approved!.id, rows()[0].by], [input, 'done', 'Ann', by]);
   assert.equal(rows()[0].against, undefined);
   looks();
   assert.equal((await asks({ sum: 3 })).ended, 'done', 'and what is less needs none');
@@ -265,6 +264,15 @@ test('what comes of a yes only the app hears, so to the agent it is news, whethe
     if (hasLooked) looks();
     assert.equal((await yes()).ended, 'done');
     assert.equal((await asks({ sum: 3 })).refused, 'gone on');
+  }
+});
+
+test('a person says no, and what the app does then breaks, at once or later: the app hears it, and all goes on', async () => {
+  for (const declined of [breaks('No line'), async () => breaks('No line')()]) {
+    const { no, faults } = agent({ confirm: () => 'Send it?', declined, run: assert.fail });
+    (await no()).no!();
+    await soon();
+    assert.deepEqual(faults, ['No line']);
   }
 });
 
@@ -318,12 +326,51 @@ test('nor when that one has closed, and what was under it speaks again', async (
 });
 
 test('a yes to one question is none to another', async () => {
-  const input = { sum: 200 };
-  const { yes, rows } = await question({}, input);
-  input.sum = 900;
+  let to = 'Ann';
+  const { yes, rows } = await question({ confirm: () => `Send it to ${to}?` });
+  to = 'Bob';
   const again = (await yes()) as Refusal;
-  assert.deepEqual([again.refused, again.why, rows()], ['needs a yes', ['Send 900?'], []]);
+  assert.deepEqual([again.refused, again.why, rows()], ['needs a yes', ['Send it to Bob?'], []]);
   assert.equal((await again.yes!()).ended, 'done');
+});
+
+test('what a person says yes to is what runs, whatever becomes of the first input meanwhile', async () => {
+  const input = { sum: 200, lines: ['a'] };
+  let ran: unknown;
+  const run = (given: typeof input) => (given.lines.push('b'), (ran = given)); // it may change its own copy
+  const { yes, rows } = await question({ run }, input);
+  input.sum = 900;
+  assert.equal((await yes()).ended, 'done');
+  assert.deepEqual(
+    [ran, rows()[0].input],
+    [
+      { sum: 200, lines: ['a', 'b'] },
+      { sum: 200, lines: ['a'] },
+    ],
+  );
+  assert.deepEqual(input.lines, ['a']);
+});
+
+test('an object of a program comes as what its `toJSON` gives, for a rule, for the person and for the function', async () => {
+  const held = { call: () => {}, toJSON: () => ({ held: 'a1' }) };
+  const got: unknown[] = [];
+  const confirm = ({ input }: { input: unknown }) => got.push(input) > 0 && `Let ${JSON.stringify(input)} go on?`;
+  const { yes, no, rows } = await question({ confirm, run: (input: unknown) => void got.push(input) }, held);
+  assert.deepEqual(no.why, ['Let {"held":"a1"} go on?']);
+  assert.equal((await yes()).ended, 'done');
+  assert.deepEqual([...new Set(got.map((each) => JSON.stringify(each)))], ['{"held":"a1"}']);
+  assert.deepEqual(rows()[0].input, { held: 'a1' });
+});
+
+test('an agent sends plain data, as a model does. Of anything else nobody could tell a person what it is', async () => {
+  class Order {
+    sum = 5;
+  }
+  const { no, rows, faults } = agent({ run: assert.fail, confirm: () => assert.fail() });
+  const why = ['An input is plain data: texts, numbers, lists, and objects of these.'];
+  const others = [new Map(), { to: 'Ann', picture: new Map() }, new Order(), () => {}];
+  for (const other of others) assert.deepEqual(await no(other), { refused: 'does not fit', why });
+  assert.deepEqual([rows(), faults.length], [[], others.length]);
 });
 
 test('a yes stands in for no other rule', async () => {

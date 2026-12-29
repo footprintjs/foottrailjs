@@ -32,15 +32,20 @@ interface News {
   readonly thing: Thing;
   readonly changed?: Names;
 }
-export interface Reader {
-  /** How much had happened when it looked last. */
-  looked: number;
+export interface Reader extends Read {
   /** What it does not know. */
   unseen: News[];
-  /** Under each name the window that spoke there when it looked last, if it was ever told all of it. */
+  /** Under each name the window that spoke there, if it was ever told all of it. */
   readonly told: Map<string, Window>;
-  /** Those that could be done when it looked last. */
-  could: ReadonlySet<Window>;
+  /** It has not read all that it was told since. So it has to look before it does anything. */
+  hasToLook: boolean;
+}
+/** What somebody has read, as of its last look. */
+export interface Read {
+  /** How much had happened then. */
+  looked: number;
+  /** How each one stood: the window, and what stood in the way. Without it, it has never looked. */
+  stood?: ReadonlyMap<string, readonly [Window, why: string]>;
 }
 /** One that names an action. More than one can name the same, and then the newest speaks. */
 export interface Window {
@@ -64,7 +69,7 @@ export function createSecondBook(start: object) {
     for (const reader of readers) reader.unseen.push(news);
   }
   function reader(unseen: News[], ...told: Window[]): Reader {
-    readers.push({ looked: 0, unseen, told: new Map(told.map((window) => [window.action, window])), could: new Set() });
+    readers.push({ looked: 0, unseen, told: new Map(told.map((window) => [window.action, window])), hasToLook: false });
     return readers.at(-1)!;
   }
   const speaking = (action: string) => windows.get(action)?.at(-1);
@@ -78,9 +83,14 @@ export function createSecondBook(start: object) {
     newcomer: () => reader([...history]),
     /** Somebody who knows all that there is, and was told of this one. */
     witness: (window: Window) => reader([], window),
+    /** What this one has read by now. */
+    readBy: ({ looked, stood }: Reader): Read => ({ looked, stood }),
+    /** Somebody who has read this and nothing more. Of each window it has to be told once more. */
+    goesOnFrom: (read: Read) => Object.assign(reader(history.slice(read.looked)), read, { hasToLook: true }),
     /** It has seen everything now, and is told of these actions in full. Some of all that there are can be done. */
-    looks(reader: Reader, told: readonly string[], can: readonly string[]) {
-      Object.assign(reader, { looked: history.length, unseen: [], could: new Set(can.map(speaking)) });
+    looks(reader: Reader, told: readonly string[], stands: readonly (readonly [action: string, why: string])[]) {
+      const stood = new Map(stands.map(([action, why]) => [action, [speaking(action), why]]));
+      Object.assign(reader, { looked: history.length, unseen: [], stood, hasToLook: false });
       // Another window speaks there now. So what was said of the one before counts no more.
       for (const [name, window] of reader.told) if (speaking(name) !== window) reader.told.delete(name);
       for (const name of told) reader.told.set(name, speaking(name)!);

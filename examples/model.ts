@@ -1,16 +1,16 @@
-import { createActions, createTrail, type Call, type Confirm } from 'foottrailjs';
-import { system, tools } from './words.ts';
+import { createActions, createTrail } from 'foottrailjs';
+import { misfitsOf } from 'foottrailjs/takes';
+import { agentTools, type Tool, type ToolCall } from 'foottrailjs/tools';
 
 const trail = createTrail();
 const list = createActions(trail);
-const orders = ['A-17', 'B-20'];
-const takes = { type: 'object', properties: { order: { type: 'string' } }, required: ['order'] };
+const takes = { type: 'object', properties: { order: { enum: ['A-17', 'B-20'] } }, required: ['order'] };
 list.add('open-order', {
   does: 'Opens an order',
   takes,
   reads: [],
   writes: ['order'],
-  check: ({ input }) => !orders.includes(input?.order) && `Which order? ${orders.join(' or ')}`, // a model can send anything
+  check: ({ input }) => misfitsOf(takes, input), // a model can send anything
   run: ({ order }: { order: string }) => ({ order }), // only what you need: this goes into the state
   tells: (changes) => ({ changes }),
 });
@@ -27,7 +27,6 @@ list.add('send-voucher', {
 });
 
 // Stands for a real model: it gets the whole talk each time, and answers with the calls that it wants to make.
-type ToolCall = { id: string; name: string; input: any };
 const turns: ToolCall[][] = [
   [{ id: 'call-1', name: 'look', input: {} }],
   [
@@ -37,23 +36,18 @@ const turns: ToolCall[][] = [
   ],
   [{ id: 'call-4', name: 'ask', input: { action: 'send-voucher', input: { order: 'B-20' } } }],
 ];
-const model = async (_: { system: string; tools: object[]; talk: object[] }) => turns.shift() ?? [];
+const model = async (_: { system: string; tools: readonly Tool[]; talk: object[] }) => turns.shift() ?? [];
 
-const callOf = ({ id, name, input }: ToolCall): Call =>
-  name === 'look'
-    ? { look: String(input.about ?? '') }
-    : { ask: String(input.action), input: input.input, call: String(id) };
 // Stands for a person, and says yes to everything! Show the question in your app here, and wait for the click.
 const saysYes = async (question: readonly unknown[]) => (console.log(...question), true);
-const confirm: Confirm = async (question) => (await saysYes(question)) && 'user';
 
 const agent = list.agent({ kind: 'agent', run: 'run-1' });
+const { system, tools, turn } = agentTools(agent, async (question) => (await saysYes(question)) && 'user');
 const talk: object[] = [{ person: 'Please send a voucher for B-20' }]; // a model gets all of it each time
 for (;;) {
   const calls = await model({ system, tools, talk });
   if (!calls.length) break;
-  const answers = await agent.turn(calls.map(callOf), confirm);
-  const texts = answers.map((answer) => JSON.stringify(answer)); // that leaves out what only the app may use
+  const texts = (await turn(calls)).map((answer) => JSON.stringify(answer)); // that leaves out what only the app may use
   talk.push({ calls }, { results: texts.map((text, n) => ({ id: calls[n]!.id, text })) });
   for (const text of texts) console.log(text.slice(0, 80)); // for this page only the beginning
 }

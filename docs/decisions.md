@@ -2,7 +2,7 @@
 
 ## Made small on 27 December 2026
 
-The version before this one had 2,472 lines of code and more than 12,000 words about them. Its readers found it right in more than 800,000 made-up sessions, and nobody could read it in an hour. **Each guard for a rare case had to earn its place again.** This version has less than half.
+The version before this one had 2,472 lines of code and more than 12,000 words about them. Its readers found it right in more than 800,000 made-up sessions, and nobody could read it in an hour. **Each guard for a rare case had to earn its place again.** The version of that day had less than half.
 
 | Gone                                                       | Why                                                                       | Instead                                                                        |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -43,9 +43,26 @@ One real model (Claude Haiku 5.5) worked in one small app, with version 0.1. It 
 | A look by itself after each change                            | `now`, a new look with the answer                                                  | Many looks were only for that                                   |
 | `changed: 'yes'` in an answer                                 | `changes`: all that the step has changed, by name, with the values                 | A made-up model of a reader sent a parcel to the old address    |
 
+## Ready tools for a model, since 29 December 2026
+
+HCIFootprint and VizFootprint each had tools of their own for an agent, a server of their own, a check of what a model sends, and a way to ask a person. These are the same jobs, twice. Now they stand here, once, and a library only hands over its actions.
+
+| Gone                                                            | Instead                                                               | Why                                                                                                             |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| The two tools, their words and the loop, copied from the guide  | `agentTools`, `mcpServer`, `putInPage`                                | A mistake in a copy stays in each app                                                                           |
+| A step for each thing that an agent only looks up               | `looks` in the place of `run`                                         | These steps were news to the agent itself, and stood in the way of its next call                                |
+| A no that only the app heard                                    | `no()`, and `declined`                                                | What a library had kept for the yes stayed there for ever                                                       |
+| The very object that an agent sent, for the rules and for `run` | One copy of it, as plain data                                         | A page could change it after the question. Then something else ran than what a person had said yes to           |
+| The input as it came, in the sentence of a question             | `covered(input)` for the sentence, and the call itself for the person | An agent reads the question too, and in a sentence nothing has a name any more by which it could be hidden      |
+| The whole list again with each search and each `now`            | Only what is new or has changed                                       | It was most of what an agent read, and it knew all of it                                                        |
+| A call that nobody waits for any more, and its open question    | `until`, a signal                                                     | A person said yes to an agent that had left                                                                     |
+| One limit of 1,250 lines for all                                | 1,400 for the core, and one for each of the two folders beside it     | What an app does not open costs it nothing. The core has grown by what stands above, and by nothing for one app |
+
+**Not taken in:** a tool for each action, as the list of tools would change with each page. "Always allow", as only the app can say for whom and how long: [its own rule](guide.md#recipes) says it. And a check of `takes` that comes by itself: a rule of the app calls it, so it can leave it out.
+
 ## What its readers found, and what still holds
 
-Twenty-three readers have looked at it so far, and a security review at one of its versions. They were AI agents with a fresh view, and no person. Each of these rules came from a real mistake, and each has a test.
+Twenty-seven readers have looked at it so far, and a security review at one of its versions. They were AI agents with a fresh view, and no person. Each of these rules came from a real mistake, and each has a test.
 
 | The rule                                                                                            | What went wrong without it                                                                                                                                                                               |
 | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,12 +93,23 @@ Twenty-three readers have looked at it so far, and a security review at one of i
 | A `look` that answers later counts as broken                                                        | Nobody waited for it, and an agent went on                                                                                                                                                               |
 | A look holds the agent's own steps too                                                              | A yes came late, and only the app heard of it. So the agent asked again, and six vouchers went out for one                                                                                               |
 | What the function of the app writes into its `step` changes nothing                                 | It wrote a number of its own into `step.id`, and the agent got no answer                                                                                                                                 |
-| An input that is no plain data gets no yes                                                          | It could become another one between the question and the click                                                                                                                                           |
+| What an agent sends is plain data, and the function gets a copy of it                               | A page changed the input after the question. A person had said yes to 5 euros, and 500 were sent                                                                                                         |
 | A look leaves out only steps that were done, and none that a person has said yes to                 | Twenty clicks came after a payment. It was still at work, or had brought no answer. The look left it out, and an agent paid again                                                                        |
 | An agent can do only what a look has told it in full                                                | It knew one only by name, as that could not be done yet. Then another window had this name, and it paid for an order that it had never seen. Of another one the end was cut, and there it said: for ever |
 | What an agent has read counts until a look finds another action under this name                     | It had read of a button that deletes an album. A photo with the same button opened and closed again, and the look had only named that one. The agent asked for it, and the whole album was deleted       |
 | What can be done only now stands first in a look                                                    | In a large app the new look left out the very window that had just opened                                                                                                                                |
 | Only `false` is the no of a person                                                                  | A window was closed without an answer, and the model heard that a person had said no                                                                                                                     |
+| A look never does anything, whatever stands beside it                                               | A model had filled in every field, and `null` where it wanted nothing. So it looked at a button, and the order was deleted                                                                               |
+| A yes or a no counts from the moment in which it is said                                            | The function closed its own window, which means no in that app. The seat was given back, and the booking went on                                                                                         |
+| What breaks a moment later stops nobody either                                                      | A person said no, the seat could not be given back, and the whole program ended                                                                                                                          |
+| A search says how many it has left out, and what can be done now comes first                        | Eleven reports fitted. It told ten of them, and none could be opened. Of the one that could, it said nothing                                                                                             |
+| A very name hides no other action that has it                                                       | An agent looked for `refund`. It heard of the one with this name, which could not be done, and nothing of `refund-shipping`, which could                                                                 |
+| When nobody waits for a turn any more, its agent has read none of the answers                       | Its model had never read that another order was open by then, and deleted that one                                                                                                                       |
+| So it is where it was before that turn, and not where it was at its birth                           | No look told it that a draft was not there any more, and its next one told it all steps since the beginning again                                                                                        |
+| But it has to be told of each action once more                                                      | Beside that turn, its model had read of a photo with the same button. That was closed, and what had been told before the turn counted again. The model asked for it, and the whole album was deleted     |
+| A no counts whenever it comes                                                                       | "No, and stop" was one click. The stop was faster, and the seat stayed kept                                                                                                                              |
+| What an action takes is refused at once when JSON cannot write it                                   | A voucher was sent, and by that such an action came into the list. So the answer got lost, and the voucher was sent again                                                                                |
+| A lookup whose answer nobody can read says so                                                       | It looked like an empty one, so there was nothing to be found                                                                                                                                            |
 | Each call of a turn gets an answer                                                                  | Nobody could read the second call, or the app could not make it. So nobody heard that the payment before it was done                                                                                     |
 
 ## Known, and left as it is
@@ -89,11 +117,13 @@ Twenty-three readers have looked at it so far, and a security review at one of i
 Each of these would need more code than it is worth.
 
 - A function that writes into `step.id` makes its own agent look once more.
-- A yes counts again when its own function sets off the same click in the very moment in which it begins.
 - An object that breaks when somebody asks for its names, such as an odd `Proxy`, makes `ask` reject and `press` throw. In a turn, the agent hears `no such action` then, though it may have been done.
+- When the signal of a turn ends in the very last moments before its answers come out (less than a millisecond), they count as read. A click or a timer cannot hit these.
+- A function that waits for its own yes in the middle of its work stands still for ever.
 - When a model gives an object as the name of an action, what you hand to `trail.subscribe` hears it as it came, with nothing hidden in it. So the guide says to write `String(action)`.
 
 ## Open
 
-- **One model, one small app, and tasks of our own** are no proof for yours. No model has tried yet: searching, `changes` in an answer, a look that leaves something out, and a text that is cut.
+- **One model, one small app, and tasks of our own** are no proof for yours. No model has tried yet: the ready words of `agentTools`, searching, `looks`, `changes` in an answer, a look that leaves something out, and a text that is cut.
+- **`putInPage` ran in two real browsers, Chrome 149 and 159**, called through the browser's own `executeTool`, and by no assistant yet. In Chrome before 153 nobody tells a page that the caller has left, so its question stays open there, and a late yes counts. `mcpServer` ran with a real client of the official package.
 - **The connector of VizFootprint is not released.**

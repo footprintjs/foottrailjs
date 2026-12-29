@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0
+
+An agent is ready for any model, and no app has to write the tools and the words for it.
+
+- **`agentTools(agent, confirm)`** from `foottrailjs/tools` has what to say to a model, two tools, `look` and `ask`, and `turn(calls)` with an answer for each call. Before, [the guide](docs/guide.md#a-model) had all of this to copy.
+- **The same over MCP**: `mcpServer` from `foottrailjs/mcp`. It needs `@modelcontextprotocol/sdk` from 1.11 on, which only those install who use it. **And in the page**, for an agent that the browser brings: `putInPage` from `foottrailjs/page`.
+- **`looks`** in the place of `run` is for an action that only looks something up. It leaves no step, and nobody is asked.
+- **`misfitsOf(takes, input)`** from `foottrailjs/takes` says what of an input does not fit, for a `check`.
+- **A no is heard**: `no()` stands beside `yes()`, and the `declined` of an action hears of it, also when the turn was stopped by then.
+- **`covered(input)`** in a rule gives an input without what is hidden, for a sentence that names it. Your `confirm` gets the call
+  itself as its third input, so the person can still see all of it.
+- **`turn(calls, confirm, until)`**: when the signal ends, nothing more is begun, and an open question goes away. The agent has read none of these answers then. So it has read no more than before that turn, has to look before it goes on, and has to be told of each action once more.
+
+What is not as before:
+
+- A search does not tell the whole list again: beside what it has found stands only what is new or has changed since the last look. The look that comes with an answer, `now`, does the same, and names what is not there any more. `more` counts what a look has left out of that, and what fits the words beyond the first ten. Of those that fit as well, the ones that can be done now come first. `look()` without words tells everything, as before.
+- **Whoever has copied the words for a model from the guide** takes `agentTools` now. The old words say that `now` is a whole look, and it is not any more.
+- The very name of an action brings that one first, and in full, as before. Now those that have all of this name in theirs, or in what they do, are found too.
+- What an agent sends comes to the rules and to your function as a copy, as plain data. So what a person has said yes to is what runs, whatever happens to the input meanwhile. An input that is no plain data is refused. So is an action, when JSON cannot write what it `takes`.
+- Three small faults are gone: a very long text in the place of a name made a very large page stand still, `changes` in an answer could be changed by whoever got it, and a yes counted again when its own function set off the same click.
+- npm stops an app that is fixed to an MCP package older than 1.11, also when it never opens `foottrailjs/mcp`. When the app's own range allows a newer one, npm takes that.
+- **In TypeScript** some code has to say more. `step` in an answer can be missing, as what only looks something up has none. A call that is a look has no `call`. The question that a rule gets has `covered`, so whoever makes one, such as in a test, needs it too. And whoever calls a `Confirm` hands over the question, the signal and the call.
+
 ## 0.2.0
 
 What an agent reads is short now, also in a large app, and a model can want several things at once.
@@ -17,7 +40,7 @@ What is not as before:
 - In an answer, `changes` stands in the place of `changed`. `{}` was `no`, and `'not known'` is as it was. It brings the values, so `say` is not all any more that an agent hears of an answer. Hide with `redact` what it must not see.
 - After a step of its own that does not say all that it has changed, an agent has to look again. So let `tells` name the `changes`, and say `{}` when there are none.
 - An offer has no `reads` and `writes` any more. The offers of a look are those that can be done now, and those that the agent has looked for. `list.offers(by)` gives all of them.
-- A step in `happened` has its name in `step`, as in an answer, and not in `id`. It has no `does`, no `reads`, no entries and no clock: `trail.steps()` has them. There `by` is only the kind, such as `user`, and so is `approvedBy`.
+- A step in `happened` has its name in `step`, as in an answer, and not in `id`. It has no `does`, `reads`, `about`, `against` and `unseen`, no entries and no clock: `trail.steps()` has them. There `by` is only the kind, such as `user`, and so is `approvedBy`.
 - `no such action` does not list the names any more.
 - An agent can do only what a look has told it in full. So it has to look again for what it knows only by name, or what a look has left out or cut. In a turn that comes by itself.
 

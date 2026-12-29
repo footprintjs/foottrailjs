@@ -4,20 +4,13 @@
  */
 import { heardOf, type Heard } from '../actions/index.ts';
 import { noOf } from '../checks/index.ts';
-import { onlyGiven, plainCopy } from '../data/index.ts';
+import { onlyGiven } from '../data/index.ts';
 import { attempt } from '../faults/index.ts';
 import type { Step } from '../steps/index.ts';
-import { follow, howOf, kindOf, type How } from '../words/index.ts';
+import { follow, howOf, type How } from '../words/index.ts';
 import type { Core } from './core.ts';
+import { tellable, thrown, UNREAD } from './say.ts';
 import { refuse, type Wish } from './wish.ts';
-
-const NO_ANSWER: How = { ended: 'no answer', why: 'It answered, and nobody could read the answer.' };
-
-/** What the app says, as others may hear it. When it is no plain data, nobody can hand it on. */
-function tellable({ hiding, onFault }: Core, word: unknown) {
-  const copy = attempt(() => plainCopy(word), undefined, onFault);
-  return hiding.cover('', copy);
-}
 
 /** @param hear Hears how it went, before the answer comes back. */
 export function go(core: Core, wish: Wish, step: Step, hear?: (heard: Heard) => void): unknown {
@@ -36,8 +29,7 @@ export function go(core: Core, wish: Wish, step: Step, hear?: (heard: Heard) => 
     hear?.(heardOf(book.row(id)!, tellable(core, say), memory.state()));
   }
   return follow(() => wish.action.run!(wish.input, step), {
-    finished: (answer) => ends(attempt(() => howOf(wish.action.tells?.(answer), book.hasSaid(id)), NO_ANSWER, onFault)),
-    // What was thrown is no sentence of the app's own, so when anything is hidden, only its kind is told.
-    broke: (error) => ends({ ended: 'failed', why: core.hiding.names.length ? kindOf(error) : error }),
+    finished: (answer) => ends(attempt(() => howOf(wish.action.tells?.(answer), book.hasSaid(id)), UNREAD, onFault)),
+    broke: (error) => ends({ ended: 'failed', why: thrown(core, error) }),
   });
 }
