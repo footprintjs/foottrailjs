@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createKnowing } from './knowing.ts';
 
+/** Each step touches one name: its own. */
 function trail(...steps: string[]) {
-  const moves = steps.map((step) => ({ step }));
+  const moves: { step: string; touched?: string[] }[] = steps.map((step) => ({ step, touched: [step] }));
   const dropped = new Set<string>();
   const knowing = createKnowing(
     () => moves,
@@ -11,9 +12,11 @@ function trail(...steps: string[]) {
   );
   return {
     ...knowing,
-    looks: (...offers: string[]) => knowing.looks(offers),
-    news: () => knowing.news().map(({ step }) => step),
-    happens: (step: string) => void moves.push({ step }),
+    looks: (...offers: [name: string, offer: unknown][]) => knowing.looks(offers),
+    news: () => [...(knowing.news() ?? ['it could be anything'])],
+    happens: (step: string) => void moves.push({ step, touched: [step] }),
+    /** Nobody says what it has changed. */
+    isUntold: (step: string) => void moves.push({ step }),
     drop: (step: string) => void dropped.add(step),
     asks: () => {
       const hears = knowing.asks();
@@ -27,6 +30,15 @@ test('it knows nothing of what was there before, until it looks', () => {
   assert.deepEqual(news(), ['a', 'b']);
   looks();
   assert.deepEqual(news(), []);
+  happens('a');
+  assert.deepEqual(news(), ['a']);
+});
+
+test('when nobody knows what one of them has changed, it could be anything, until it looks', () => {
+  const { news, looks, happens, isUntold } = trail('a');
+  isUntold('b');
+  assert.deepEqual(news(), ['it could be anything']);
+  looks();
   happens('a');
   assert.deepEqual(news(), ['a']);
 });
@@ -46,13 +58,15 @@ test('what it does itself is news until it has heard how it went, and what other
   const { news, asks, happens } = trail();
   const hears = asks();
   for (const step of ['mine', 'a', 'mine']) happens(step);
-  assert.deepEqual(news(), ['mine', 'a', 'mine']);
+  assert.deepEqual(news(), ['mine', 'a']);
   hears('mine');
   assert.deepEqual(news(), ['a']);
 });
 
 test('what its own step says after it has heard how it went is news', () => {
-  const { news, asks, happens } = trail('mine');
+  const { news, asks, looks, happens } = trail('a', 'b', 'c');
+  looks();
+  happens('mine');
   asks()('mine');
   assert.deepEqual(news(), []);
   happens('mine');
@@ -77,17 +91,12 @@ test('whoever looks waits no longer for what it has asked for before, whether th
   assert.deepEqual(news(), ['mine', 'late'], 'its look is older than that');
 });
 
-test('it knows what was offered to it when it looked last. Before that, nothing was', () => {
-  const { looks, isOffered } = trail();
-  assert.ok(!isOffered('the first window'));
-  looks('the first window', 'a button');
-  assert.deepEqual(['the first window', 'a button', 'the second window'].map(isOffered), [true, true, false]);
-  looks('the second window');
-  assert.ok(!isOffered('the first window'));
-});
-
-test('what the app itself refused never happened, unless it says something all the same', () => {
-  const { news, drop } = trail('a', 'b');
-  drop('a');
-  assert.deepEqual(news(), ['b']);
+test('under each name it knows what its last look has told, and nothing older', () => {
+  const { looks, isTold } = trail();
+  const [first, second] = [{}, {}];
+  assert.ok(!isTold('window', first), 'nothing yet');
+  looks(['window', first], ['button', 7]);
+  assert.deepEqual([isTold('window', first), isTold('window', second), isTold('button', 7)], [true, false, true]);
+  looks(['window', second]);
+  assert.deepEqual([isTold('window', first), isTold('window', second), isTold('button', 7)], [false, true, false]);
 });

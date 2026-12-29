@@ -2,15 +2,18 @@
  * Made-up acts on an action list against a second book.
  *
  * People press, two agents look, ask, sometimes for more in the same moment, and come back with a yes, in time or late.
+ * Or they take a turn, and a person is asked in the middle of it. Some apps are so large that a look leaves things out,
+ * and in some a text is so long that a look cuts it.
  * Windows with the same buttons open over each other and close again, and nobody writes that down. Another library does
  * things with its own buttons, and says so at once, later, in the middle of something else, or not at all. Answers come
  * late. The book beside it says what has to come of each act: what runs and in which window, who is refused and why,
- * what each agent hears, and what is news to it.
+ * what each agent hears and gets to see, and what is news to it.
  *
  * Usage: node check/acts.ts <seed> <sessions>
  */
 import assert from 'node:assert/strict';
-import { createActions, createTrail, type Action, type Heard, type Refusal, type Step } from '../src/index.ts';
+import { createActions, createTrail, type Action, type Answer as Answered, type Heard } from '../src/index.ts';
+import type { Look, Refusal, Step } from '../src/index.ts';
 import { createSecondBook, HIDDEN, ODD, type Names, type Reader, type Thing, type Window } from './book.ts';
 import { createRandom } from './random.ts';
 
@@ -19,7 +22,14 @@ const { upTo, pick, chance, seedNow } = createRandom(seed);
 const soon = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 const NAMES = ['pay', 'save', 'print', 'locked', 'broken', 'closed'] as const;
-type Name = (typeof NAMES)[number] | 'nowhere';
+type Button = (typeof NAMES)[number];
+type Name = Button | 'nowhere' | 'row-44';
+/** A look leaves out what is more than this. */
+const MOST = { actions: 40, steps: 20 };
+const NOT_DONE = { refused: 'not done', why: ['Read the answer before this one first.'] };
+const NO_CALL = { refused: 'no such action', why: ['Nobody can read this call.'] };
+/** What `gone on` says in a turn, where a new look comes with it. */
+const WITH_NOW = 'Things are not as you have seen them. "now" says how they are.';
 type Answer = { changes?: object; failed?: string; noAnswer?: string; refused?: unknown; say?: string };
 /** What the app's own function does the next time it is called. */
 interface Plan {
@@ -119,33 +129,47 @@ async function session() {
     },
     save: { does: 'Saves', reads: ['note'] },
     print: { does: 'Prints', anyTime: true },
-    locked: { does: 'Is locked', ...uses },
+    locked: { does: 'Is locked', reads: [], writes: ['order'] }, // the app says no each time, so nothing has changed
     broken: { does: 'Breaks', ...uses, needs: () => assert.fail('no') },
     closed: { does: 'Is closed', ...uses, run: undefined },
   } satisfies Record<string, Action<any>>;
+  /** A look cuts something of these windows. So nobody has seen all of one who did not look for it by its name. */
+  const long = new Set<Window>();
+  const canBeLong = chance(0.4) ? pick(['pay', 'save', 'print', 'locked'] as const) : undefined;
   /** Each has a button of its own for each of its actions, also when another one covers it. */
   const windows: (Window & { press(input: unknown): unknown; remove(): void })[] = [];
-  function opens(name: Exclude<Name, 'nowhere'>) {
+  const isLarge = chance(0.15);
+  for (const action of isLarge ? Array.from({ length: 45 }, (_, n) => `row-${n}`) : []) {
+    const window = { action };
+    list.add(action, { does: 'Opens a row', ...uses, run: (_, step) => ((ranIn = window), run(_, step)), tells });
+    book.opens(window);
+  }
+  function opens(name: Button) {
     const inIt = (input: unknown, step: Step) => ((ranIn = window), run(input, step));
-    const handle = list.add(name, { run: inIt, tells, ...actions[name] } as Action<any>);
+    const more = name === canBeLong && chance(0.6) && pick([{ does: 'Hm. '.repeat(76) }, { takes: 'a'.repeat(999) }]);
+    const handle = list.add(name, { run: inIt, tells, ...actions[name], ...more } as Action<any>);
     const window = { action: name, ...handle };
+    if (more) long.add(window);
     windows.push(window);
     book.opens(window);
   }
   NAMES.forEach(opens);
   const closed = new Set<Window>();
-  function opensOrCloses(name: Exclude<Name, 'nowhere'>) {
-    const window = pick(windows.filter((window) => window.action === name && !closed.has(window)));
-    if (!window || chance(0.5)) return opens(name);
+  function closes(window: (typeof windows)[number]) {
     window.remove();
     closed.add(window);
     book.closes(window);
   }
+  function opensOrCloses(name: Button) {
+    const window = pick(windows.filter((window) => window.action === name && !closed.has(window)));
+    if (!window || chance(0.5)) opens(name);
+    else closes(window);
+  }
 
   /** The same rules, in the words of the book: what stands in the way, and which names count for it. */
   function ruleOf(name: Name, input?: number): { no?: [string, ...string[]]; names: Names } {
-    if (!book.speaking(name)) return { names: [], no: ['no such action', `There is: ${book.actions().join(', ') || 'none'}.`] }; // prettier-ignore
-    const names = name === 'pay' ? ['order', 'paid'] : [];
+    if (!book.speaking(name)) return { names: [], no: ['no such action', 'Nothing has this name. See what there is, or look for it with other words.'] }; // prettier-ignore
+    const names = name === 'pay' ? ['order', 'paid'] : name === 'locked' ? ['order'] : [];
     if (!wasRead) return { names: name === 'save' ? 'any' : names, no: ['cannot tell', 'Nobody could read what happened meanwhile.'] }; // prettier-ignore
     if (name === 'closed') return { names, no: ['not now', 'The app has nothing to run for it now.'] };
     if (name === 'broken') return { names, no: ['cannot tell', 'The rule `needs` broke.'] };
@@ -184,27 +208,56 @@ async function session() {
     const ended = refused || failed ? 'failed' : noAnswer ? 'no answer' : 'done';
     catchUp();
     book.word(thing, ended, changes);
-    if (by) goesOut.push(book.hears(by, thing));
-    const changed = thing.changed.size || thing.isOdd ? 'yes' : thing.isUntold ? 'not known' : 'no';
-    return { ended, step: thing.id, changed, ...(why && { why }), ...(say && { say }) };
+    if (thing.isUntold) count('nobody has said all');
+    else if (by) goesOut.push(book.hears(by, thing)); // whoever is not told all does not know how things are
+    const values = () => Object.fromEntries([...thing.changed].map((name) => [name, state.get(name) ?? null]));
+    return { ended, step: thing.id, changes: thing.isUntold ? 'not known' : values(), ...(why && { why }), ...(say && { say }) }; // prettier-ignore
   }
 
-  const open: { own: typeof now; plan: Plan; settle: typeof settle; heard?: Promise<Heard> }[] = [];
-  const answers: [Promise<Heard>, object][] = [];
+  /** An agent takes a turn: it asks for something, and may want to look for `words` after that. */
+  interface Turn {
+    readonly who: number;
+    readonly name: Name;
+    readonly words?: string;
+    /** What a person says who is asked in the middle of it. Without it, nobody is. */
+    readonly person?: 'yes' | 'no' | 'silent' | 'breaks';
+    /** The app could not make one more call. */
+    readonly isBroken: boolean;
+    all?: Promise<Answered[]>;
+  }
+  const open: { own: typeof now; plan: Plan; settle: typeof settle; heard?: Promise<Heard>; turn?: Turn }[] = [];
+  const answers: { heard: Promise<Heard>; hears: object; turn?: Turn }[] = [];
+  /** What runs a moment later: a turn takes its calls one at a time, and may ask a person first. */
+  const later: (() => void)[] = [];
   const questions: { yes: NonNullable<Refusal['yes']>; to: string; name: Name; input: number; by: Reader; since: Reader; heard?: Promise<Heard> }[] = []; // prettier-ignore
 
+  /** What each means to change while it is at work. */
+  const MEANS: Partial<Record<Name, Names>> = { pay: ['paid'], locked: ['order'], save: 'any', print: 'any' };
   /** Somebody does it. `by`: the agent that waits for it, and will hear how it went. */
-  function does(name: Name, window: Window, by: Reader | undefined, act: () => unknown, approved?: string) {
-    now = { thing: book.begin(name, name === 'save' || name === 'print' ? 'any' : name === 'pay' ? ['paid'] : [], approved), by }; // prettier-ignore
+  function does(
+    name: Name,
+    window: Window,
+    by: Reader | undefined,
+    act: () => unknown,
+    approved?: string,
+    turn?: Turn,
+  ) {
+    // prettier-ignore
+    now = { thing: book.begin(name, MEANS[name] ?? [], approved), by };
     const own = now;
+    const its = plan;
     const before = ran;
     const heard = act() as Promise<Heard> | undefined;
-    assert.equal(ran, before + 1, 'it runs in the same moment');
-    assert.equal(ranIn, window, 'and in the window that somebody means');
-    count(heard ? 'done by an agent' : 'pressed');
-    if (plan.isSlow) open.push({ own, plan, settle, heard });
-    else if (heard) answers.push([heard, ends(own, plan)]);
-    else ends(own, plan);
+    function hasRun() {
+      assert.equal(ran, before + 1, 'it runs in the same moment');
+      assert.equal(ranIn, window, 'and in the window that somebody means');
+      count(heard ? 'done by an agent' : 'pressed');
+      if (its.isSlow) open.push({ own, plan: its, settle, heard, turn });
+      else if (heard) answers.push({ heard, hears: ends(own, its), turn });
+      else ends(own, its);
+    }
+    if (turn) later.push(hasRun);
+    else hasRun();
     return heard;
   }
   function press(name: Name) {
@@ -223,26 +276,43 @@ async function session() {
   }
 
   /** An agent asks, or comes back with a yes. */
-  function ask(name: Name, input: number, by: Reader, act: () => Promise<Heard>, given?: (typeof questions)[number]) {
+  function ask(
+    name: Name,
+    input: number,
+    by: Reader,
+    act: () => Promise<Heard>,
+    given?: (typeof questions)[number],
+    turn?: Turn,
+  ) {
+    // prettier-ignore
     catchUp();
     const { no, names } = ruleOf(name, input);
     const window = book.speaking(name);
-    const { offered } = given?.since ?? by;
-    const isAnother = window && !offered.has(window);
-    const isNew = isAnother || (window && book.hasMoved(given?.since ?? by, names));
-    const why = isNew ? ['gone on', 'You have not seen how things are now. Look first.'] : no;
+    const { told } = given?.since ?? by;
+    /** It knows no more than a name, and nothing else stands in the way that it could hear of. */
+    const isBlind = window && told.get(name) !== window && (!no || no[0] === 'needs a yes');
+    const isNew = isBlind || (window && book.hasMoved(given?.since ?? by, names));
+    const why = isNew
+      ? ['gone on', 'You have not seen how things are now. Look for this action by its name first.']
+      : no;
     const isYes = why?.[0] === 'needs a yes' && given?.to === why[1];
-    if (isAnother) count(given ? 'a yes for another window' : 'another window');
+    if (isBlind) count(given ? 'a yes for another window' : 'not told of this one');
     // Only the app hears what comes of a yes. So the agent does not know it.
-    if (!why || isYes) return does(name, window!, given ? undefined : by, act, given && 'Ann')!;
+    if (!why || isYes) return does(name, window!, given ? undefined : by, act, given && 'Ann', turn)!;
     const before = ran;
     const heard = act();
     assert.equal(ran, before, 'what is refused never runs');
     const [refused, ...because] = why;
     refusals.push([name, undefined, ...why]);
     count(refused);
-    answers.push([heard, { refused, why: because }]);
-    if (refused === 'needs a yes') {
+    const isAsked = refused === 'needs a yes' && turn?.person;
+    if (isAsked === 'yes') {
+      count('yes in a turn');
+      return does(name, window!, undefined, () => heard, 'Ann', turn)!; // nothing has changed since the question
+    }
+    if (isAsked) because.splice(0, 1, { no: 'A person has said no', silent: 'Nobody has said yes', breaks: 'Nobody could ask a person' }[isAsked]); // prettier-ignore
+    answers.push({ heard, hears: { refused, why: because }, turn });
+    if (refused === 'needs a yes' && !isAsked) {
       const question = { to: because[0], name, input, by, since: book.witness(window!) };
       void heard.then(({ refused, yes }: any) => refused && questions.push({ ...question, yes }));
     }
@@ -251,21 +321,107 @@ async function session() {
 
   const agents = [list.agent(), list.agent({ kind: 'agent', id: 'two' })];
   const readers = agents.map(() => book.newcomer());
+  /** Looks at what an agent gets to see, and writes down that it has seen it. */
+  function sees(who: number, look: Look, words = '') {
+    const reader = readers[who];
+    const inOrder = book.actions().map((action) => ({ action, no: ruleOf(action as Name).no ?? [] }));
+    /** It can be done, and could not when the agent looked last, or the other way round. That stands before the rest. */
+    const isNews = ({ action, no }: (typeof inOrder)[number]) => reader.could.has(book.speaking(action)!) === !!no.length; // prettier-ignore
+    const all = [...inOrder.filter(isNews), ...inOrder.filter((each) => !isNews(each))];
+    const isFound = ({ action }: { action: string }) => action === words;
+    const can = all.filter(({ no }) => !no.length);
+    const told = [...all.filter(isFound), ...can.filter((each) => !isFound(each))].slice(0, MOST.actions);
+    const named = all.filter((each) => each.no.length && !isFound(each)).slice(0, MOST.actions);
+    const offers = look.offers.map(({ action, refused, why }) => ({ action, no: refused ? [refused, ...why!] : [] }));
+    assert.deepEqual(offers, told, 'what can be done, and what it has looked for');
+    const names = look.notNow.flatMap(({ why, actions }) => actions.map((action) => [action, ...why]));
+    assert.deepEqual(names.sort(), named.map(({ action, no: [, ...why] }) => [action, ...why]).sort(), 'and the rest');
+    const firsts = look.notNow.map(({ actions }) => named.findIndex(({ action }) => action === actions[0]));
+    assert.deepEqual(
+      firsts,
+      [...firsts].sort((one, other) => one - other),
+      'with what is news first',
+    );
+    assert.equal(new Set(look.notNow.map(({ why }) => JSON.stringify(why))).size, look.notNow.length, 'once for each reason'); // prettier-ignore
+    assert.equal(look.more ?? 0, all.length - told.length - named.length, 'how many are left out');
+    if (look.more) count('left out');
+    assert.equal(look.found, words ? Number(all.some(isFound)) : undefined, 'how many it has found');
+
+    const since = book.sinceLook(reader);
+    /** What was not simply done may have been done all the same, and only the app has heard what came of a yes. */
+    const isKept = ({ ended, approved }: Thing) => ended !== 'done' || !!approved;
+    const last = new Set(since.slice(-MOST.steps));
+    const stays = since.filter((thing) => last.has(thing) || isKept(thing));
+    const steps = stays.map(({ id, approved, ended, changed, isUntold }) => [id, id.split('#')[0], approved && 'user', ended, isUntold, ...[...changed].sort()]); // prettier-ignore
+    const found = look.happened.map(({ step, action, approvedBy, ended, changed, incomplete }) => [step, action, approvedBy, ended, !!incomplete, ...[...changed].sort()]); // prettier-ignore
+    assert.equal(look.earlier ?? 0, since.length - stays.length, 'how many steps are left out');
+    if (look.earlier) count('steps left out');
+    if (stays.length > MOST.steps) count('older steps that stay');
+    // Where one stands that came back after the app had said no is not said anywhere.
+    if (!since.some(({ isBack }) => isBack)) assert.deepEqual(found, steps, 'what has happened');
+    else if (!look.earlier) assert.deepEqual(found.sort(), steps.sort(), 'what has happened, in some order');
+
+    assert.deepEqual({ ...look.state }, Object.fromEntries(state), 'the state');
+    const namesOf = (rows: typeof all) => rows.map(({ action }) => action);
+    const isWhole = (action: string) => !long.has(book.speaking(action)!) || action === words;
+    if (!namesOf(told).every(isWhole)) count('something was cut');
+    book.looks(reader, namesOf(told).filter(isWhole), namesOf(can));
+    for (const own of others) if (own.by === reader) own.by = undefined; // it waits for none of them any more
+  }
   function look(who: number) {
     catchUp();
-    const { offers, happened, state: seen } = agents[who].look();
-    const all = book.sinceLook(readers[who]);
-    const found = happened.map(({ id }) => id);
-    /** Where one stands that came back after the app had said no is not said anywhere. */
-    const back = all.filter(({ isBack }) => isBack).map(({ id }) => id);
-    assert.deepEqual([...found].sort(), all.map(({ id }) => id).sort(), 'what has happened');
-    assert.deepEqual(found.filter((id) => !back.includes(id)), all.filter(({ isBack }) => !isBack).map(({ id }) => id)); // prettier-ignore
-    book.looks(readers[who]);
-    for (const own of others) if (own.by === readers[who]) own.by = undefined; // it waits for none of them any more
-    assert.deepEqual({ ...seen }, Object.fromEntries(state), 'the state');
-    const said = offers.map(({ action, refused, why }) => [action, ...(refused ? [refused, ...why!] : [])]);
-    assert.deepEqual(said, book.actions().map((name) => [name, ...(ruleOf(name as Name).no ?? [])])); // prettier-ignore
+    const words = isLarge ? pick(['', 'pay', 'pay', 'save', 'row-44']) : pick(['', '', '', 'pay', 'nowhere']);
+    sees(who, agents[who].look(words), words);
     count('looked');
+  }
+
+  /** The agents whose turn has not ended. */
+  const atWork = new Set<number>();
+  async function takesTurn(who: number, name: Name, input: number) {
+    const words = chance(0.5) ? pick(['', 'pay']) : undefined;
+    const person = pick(['yes', 'yes', 'no', 'silent', 'breaks', undefined] as const);
+    const all = [{ ask: name, input }, ...(words === undefined ? [] : [{ look: words }])];
+    const isBroken = chance(0.1);
+    async function* late() {
+      for (const call of all) yield soon().then(() => call);
+      if (isBroken) throw new Error('503');
+    }
+    const calls = () => (isBroken || chance(0.5) ? late() : all);
+    if (atWork.has(who)) {
+      count('too early for a turn');
+      const before = ran;
+      assert.deepEqual(await agents[who].turn(calls()), [...all.map(() => NOT_DONE), ...(isBroken ? [NO_CALL] : [])]); // prettier-ignore
+      return assert.equal(ran, before);
+    }
+    atWork.add(who);
+    count('took a turn');
+    const turn: Turn = { who, name, words, person, isBroken };
+    const says = () => ({ yes: { kind: 'user', id: 'Ann' } as const, no: false as const, silent: undefined, breaks: undefined })[person!]; // prettier-ignore
+    const breaks = () => assert.fail('closed');
+    const act = () => (turn.all = agents[who].turn(calls(), person && (person === 'breaks' ? breaks : says))).then(([first]) => first as Heard); // prettier-ignore
+    ask(name, input, readers[who], act, undefined, turn);
+  }
+  /** A turn has ended. A new look has come with the answer when the agent would have to look before it goes on. */
+  async function endsTurn({ who, name, words, person, isBroken, all }: Turn, hears: { refused?: string }) {
+    const [{ yes, now, ...first }, ...others] = (await all) as any[];
+    if (isBroken) (count('a call could not be made'), assert.deepEqual(others.pop(), NO_CALL));
+    assert.equal(others.length, words === undefined ? 0 : 1, 'each call has its answer');
+    const [rest] = others;
+    catchUp();
+    const reader = readers[who];
+    /** The new look is about what it has asked for. */
+    const isLost = hears.refused === 'gone on' || hears.refused === 'no such action';
+    const can = book.actions().filter((action) => !ruleOf(action as Name).no);
+    const isNew = (action: string) => !reader.could.has(book.speaking(action)!) || book.hasMoved(reader, ruleOf(action as Name).names); // prettier-ignore
+    const isBehind = can.length !== reader.could.size || can.some(isNew);
+    const goesOn = first.ended === 'done' && !now;
+    assert.equal(typeof yes, hears.refused === 'needs a yes' && !person ? 'function' : 'undefined');
+    assert.deepEqual(first, hears.refused === 'gone on' ? { ...hears, why: [WITH_NOW] } : hears, 'what an agent hears in a turn'); // prettier-ignore
+    assert.equal(!!now, isLost || isBehind, 'whether a new look comes with it');
+    if (now) (count('a look came by itself'), sees(who, now, isLost ? name : undefined));
+    if (words !== undefined && goesOn) (count('went on in a turn'), sees(who, rest, words));
+    else if (words !== undefined) assert.deepEqual(rest, NOT_DONE);
+    atWork.delete(who);
   }
   function newPlan(name: Name): Plan {
     const no = { refused: pick(['Locked', ['Locked', 'Ask Ann']]), ...(chance(0.3) && { changes: someChanges() }) };
@@ -275,22 +431,28 @@ async function session() {
     return { answer, lands: chance(0.15) ? (someChanges() ?? {}) : undefined, breaks: chance(0.1), isSlow: chance(0.3), isInside: chance(0.1) }; // prettier-ignore
   }
 
-  const long = 10 + upTo(30);
-  for (let n = 0; n < long; n++) {
+  for (let n = 10 + upTo(30); n > 0; n--) {
     const who = upTo(2);
-    const what = pick(['press', 'ask', 'ask', 'ask', 'look', 'look', 'elsewhere', 'answers', 'yes', 'yes', 'breaks', 'windows'] as const); // prettier-ignore
-    if (what === 'press') {
+    const what = pick(['press', 'ask', 'ask', 'ask', 'turn', 'turn', 'turn', 'look', 'look', 'elsewhere', 'answers', 'yes', 'yes', 'breaks', 'windows', 'covers'] as const); // prettier-ignore
+    for (let more = what === 'press'; more; more = isLarge && chance(0.9)) {
       const name = pick(['pay', 'save', 'print', 'locked', 'broken'] as const);
       plan = newPlan(name);
       press(name);
     }
+    const anyName = () => pick([...NAMES, 'pay', 'pay', 'pay', 'pay', 'save', 'nowhere', isLarge ? 'row-44' : 'save'] as const); // prettier-ignore
     for (let more = what === 'ask'; more; more = chance(0.3)) {
       if (chance(0.7)) look(who);
-      const name = pick([...NAMES, 'pay', 'pay', 'pay', 'pay', 'save', 'nowhere'] as const);
+      const name = anyName();
       const input = pick([1, 60, 60, 200]);
       plan = newPlan(name);
       if (goesOut.length) count('asked for more in the same moment');
       ask(name, input, readers[who], () => agents[who].ask(name, input));
+    }
+    if (what === 'turn') {
+      if (chance(0.8)) look(who);
+      const name = anyName();
+      plan = newPlan(name);
+      await takesTurn(who, name, pick([1, 60, 60, 200]));
     }
     if (what === 'look') look(who);
     if (what === 'elsewhere') elsewhere();
@@ -305,30 +467,41 @@ async function session() {
       count(heard ? 'yes again' : ran > before ? 'yes, and done' : 'yes, and refused');
     }
     if (what === 'answers' && open.length) {
-      const { own, plan, settle, heard } = open.splice(upTo(open.length), 1)[0];
+      const { own, plan, settle, heard, turn } = open.splice(upTo(open.length), 1)[0];
       if (plan.breaks) settle.bad(new Error('cut'));
       else settle.good(plan.answer);
       await soon();
       const hears = ends(own, plan);
-      if (heard) assert.deepEqual(await heard, hears);
+      if (heard) answers.push({ heard, hears, turn });
       count('waited for');
     }
     if (what === 'breaks') isWell = chance(0.7);
     if (what === 'windows') opensOrCloses(chance(0.3) ? pick(NAMES) : 'pay');
-    if (chance(0.15)) rate++;
+    if (what === 'covers') {
+      // A window opens over another one and closes again, and an agent looks meanwhile.
+      opens(canBeLong ?? pick(NAMES));
+      look(who);
+      closes(windows.at(-1)!);
+    }
     await soon();
+    for (const hasRun of later.splice(0)) hasRun();
     for (const heard of goesOut.splice(0)) heard();
-    for (const [heard, all] of answers.splice(0)) {
+    for (const { heard, hears, turn } of answers.splice(0)) {
+      if (turn) {
+        await endsTurn(turn, hears);
+        continue;
+      }
       const { yes, ...plain } = (await heard) as Refusal;
       assert.equal(typeof yes, plain.refused === 'needs a yes' ? 'function' : 'undefined');
-      assert.deepEqual(plain, all, 'what an agent hears');
+      assert.deepEqual(plain, hears, 'what an agent hears');
     }
+    if (chance(0.15)) rate++;
     assert.deepEqual(trail.record().commitLog.map(({ runtimeStageId }) => runtimeStageId), book.entries, 'the entries'); // prettier-ignore
   }
   assert.deepEqual(told, refusals, 'what the listeners hear');
   assert.deepEqual(
-    trail.steps().map(({ id, ended, changed, entries, approved }) => [id, ended, [...changed].sort(), entries, approved?.id]), // prettier-ignore
-    book.things().map(({ id, ended, changed, entries, approved }) => [id, ended, [...changed].sort(), entries, approved]), // prettier-ignore
+    trail.steps().map(({ id, ended, changed, entries, approved, incomplete }) => [id, ended, [...changed].sort(), entries, approved?.id, !!incomplete?.includes('changed')]), // prettier-ignore
+    book.things().map(({ id, ended, changed, entries, approved, isUntold }) => [id, ended, [...changed].sort(), entries, approved, isUntold]), // prettier-ignore
     'the rows',
   );
 }

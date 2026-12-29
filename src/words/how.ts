@@ -11,7 +11,7 @@ export interface Told<Changes = Readonly<Record<string, unknown>>> {
   readonly noAnswer?: unknown;
   /** The app itself said no, and nothing happened. In your own words, or as plain data. */
   readonly refused?: unknown;
-  /** What an agent may hear of the answer. It hears nothing else of it. */
+  /** What an agent may hear of the answer, beside `changes`: it gets these with their values. */
   readonly say?: unknown;
 }
 

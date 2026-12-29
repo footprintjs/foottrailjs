@@ -3,7 +3,7 @@ import type { CommitBundle } from 'foottrace';
 import type { Actor, ActorInput } from '../actor/index.ts';
 
 /** The names in a state. Without a type for the state: any. */
-export type NameIn<State extends object> = Extract<keyof State, string>;
+export type NameIn<State extends object> = unknown extends State ? any : Extract<keyof State, string>;
 /** What has changed, by name. `undefined` takes a name away. */
 export type Changes<State extends object = any> = { readonly [Name in keyof State]?: State[Name] | undefined };
 

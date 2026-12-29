@@ -2,9 +2,9 @@
  * Who wants to hear of the trail. One job: tell them a moment later, when the code that runs now has let go. So nothing
  * that a listener does is taken for the work of a step.
  */
-import { safely } from '../faults/index.ts';
+import { safely, type OnFault } from '../faults/index.ts';
 
-export function createListeners<Event>(onFault: (fault: unknown) => unknown) {
+export function createListeners<Event>(onFault: OnFault) {
   const listeners = new Set<(event: Event) => unknown>();
   return {
     subscribe(hear: (event: Event) => unknown) {

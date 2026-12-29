@@ -20,9 +20,8 @@ export interface Thing {
   readonly entries: string[];
   readonly changed: Set<string>;
   ended: string;
+  /** Nobody has said all that it has changed. */
   isUntold: boolean;
-  /** Something has landed, and nobody has said what. */
-  isOdd: boolean;
   /** The app itself said no, so it never happened. When it says something all the same, it did: from then on. */
   isGone: boolean;
   isBack: boolean;
@@ -38,8 +37,10 @@ export interface Reader {
   looked: number;
   /** What it does not know. */
   unseen: News[];
-  /** The windows that spoke when it looked last. */
-  offered: ReadonlySet<Window>;
+  /** Under each name the window that spoke there when it looked last, if it was ever told all of it. */
+  readonly told: Map<string, Window>;
+  /** Those that could be done when it looked last. */
+  could: ReadonlySet<Window>;
 }
 /** One that names an action. More than one can name the same, and then the newest speaks. */
 export interface Window {
@@ -62,7 +63,10 @@ export function createSecondBook(start: object) {
     history.push(news);
     for (const reader of readers) reader.unseen.push(news);
   }
-  const reader = (unseen: News[], offered: Reader['offered'] = new Set()) => (readers.push({ looked: 0, unseen, offered }), readers.at(-1)!); // prettier-ignore
+  function reader(unseen: News[], ...told: Window[]): Reader {
+    readers.push({ looked: 0, unseen, told: new Map(told.map((window) => [window.action, window])), could: new Set() });
+    return readers.at(-1)!;
+  }
   const speaking = (action: string) => windows.get(action)?.at(-1);
 
   return {
@@ -70,12 +74,17 @@ export function createSecondBook(start: object) {
     lost,
     entries,
     things: () => things.filter(({ isGone }) => !isGone),
-    /** Somebody who has seen nothing yet, and was offered nothing. */
+    /** Somebody who has seen nothing yet, and was told of nothing. */
     newcomer: () => reader([...history]),
-    /** Somebody who knows all that there is, and has been offered this one. */
-    witness: (window: Window) => reader([], new Set([window])),
-    /** It has seen everything now. */
-    looks: (reader: Reader) => void Object.assign(reader, { looked: history.length, unseen: [], offered: new Set([...windows.keys()].map(speaking)) }), // prettier-ignore
+    /** Somebody who knows all that there is, and was told of this one. */
+    witness: (window: Window) => reader([], window),
+    /** It has seen everything now, and is told of these actions in full. Some of all that there are can be done. */
+    looks(reader: Reader, told: readonly string[], can: readonly string[]) {
+      Object.assign(reader, { looked: history.length, unseen: [], could: new Set(can.map(speaking)) });
+      // Another window speaks there now. So what was said of the one before counts no more.
+      for (const [name, window] of reader.told) if (speaking(name) !== window) reader.told.delete(name);
+      for (const name of told) reader.told.set(name, speaking(name)!);
+    },
 
     opens: (window: Window) => void windows.set(window.action, [...(windows.get(window.action) ?? []), window]),
     closes(window: Window) {
@@ -88,7 +97,7 @@ export function createSecondBook(start: object) {
     nameNow: (action: string) => `${action}#${next}`,
 
     begin(action: string, means: Names = 'any', approved?: string): Thing {
-      const thing: Thing = { id: `${action}#${next++}`, approved, means, entries: [], changed: new Set(), ended: 'at work', isUntold: false, isOdd: false, isGone: false, isBack: false }; // prettier-ignore
+      const thing: Thing = { id: `${action}#${next++}`, approved, means, entries: [], changed: new Set(), ended: 'at work', isUntold: false, isGone: false, isBack: false }; // prettier-ignore
       things.push(thing);
       tell({ thing });
       return thing;
@@ -113,14 +122,13 @@ export function createSecondBook(start: object) {
         Object.assign(thing, { isGone: false, isBack: true });
       }
       if (ended) thing.ended = ended;
-      else if (!changes) thing.isOdd = true;
       // `{}` says: nothing more. So it does not say what nobody has said before.
-      if (ended && !changes) thing.isUntold = true;
-      if (ended && changed.length) thing.isUntold = false;
+      if (!changes) thing.isUntold = true;
+      else if (ended && changed.length) thing.isUntold = false;
       tell({ thing, changed: changes ? changed : 'any' });
     },
 
-    /** Somebody will hear how it went: all of it until now. Call what comes back when the answer has gone out. */
+    /** Somebody will hear how it went: all that was said until now. Call what comes back when the answer has gone out. */
     hears(reader: Reader, thing: Thing) {
       const heard = new Set(reader.unseen.filter((news) => news.thing === thing));
       return () => void (reader.unseen = reader.unseen.filter((news) => !heard.has(news)));

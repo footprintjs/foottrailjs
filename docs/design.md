@@ -13,7 +13,7 @@ HCIFootprint     VizFootprint     an app of your own
               (the record, time travel, the way back)
 ```
 
-An app that uses both HCIFootprint and VizFootprint had to name every action twice, and its agent got two sets of tools and two records that did not know of each other. FootTrail is the one language between them. (Their connectors are being built, and are not released yet.) It knows foottrace, and nothing of pages, charts or models.
+An app that uses both HCIFootprint and VizFootprint had to name every action twice, and its agent got two sets of tools and two records that did not know of each other. FootTrail is the one language between them. (The connector of HCIFootprint is released, and the one of VizFootprint is being built.) It knows foottrace, and nothing of pages, charts or models.
 
 ## Small parts, and one folder that puts them together
 
@@ -32,23 +32,33 @@ Each folder is a small library with one door (`index.ts`). Each file has one job
 | [`checks`](../src/checks)   | What the rules of an action say                                           |
 | [`around`](../src/around)   | Who hears of the trail, and who knows of more than it                     |
 | [`actions`](../src/actions) | What an app says of an action, and which one speaks                       |
+| [`look`](../src/look)       | What an agent has to know, in few words                                   |
+| [`turn`](../src/turn)       | All that a model wants at once, and where it has to stop                  |
 | [`facade`](../src/facade)   | **The business acts**: a person presses, an agent looks, asks, gets a yes |
 
-[One test](../src/architecture/motto.test.ts) holds this: each helper has a test of its own, and outside the facade it uses at most three others. Nobody goes past a door, no helper has more than 65 lines of code, nor a file of shapes more than 100, and all of it together no more than 1,100.
+[One test](../src/architecture/motto.test.ts) holds this: each helper has a test of its own, and outside the facade it uses at most three others. Nobody goes past a door, no helper has more than 65 lines of code, nor a file of shapes more than 100, and all of it together no more than 1,250.
 
 ## When a person presses, and when an agent asks
 
-|     | A person ([`press`](../src/facade/press.ts))                 | An agent ([`ask`](../src/facade/ask.ts))                                                                                        |
-| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Whoever knows of something more is asked for it              | The same                                                                                                                        |
-| 2   | `needs` and `check` are asked. What they say is noted        | `needs`, `check` and `confirm` are asked. What they say stops it                                                                |
-| 3   |                                                              | A change that matters and that it knows nothing of, or an action that was not offered to it, stops it before what the rules say |
-| 4   | The step begins, and has its name                            | The same                                                                                                                        |
-| 5   | The app's own function runs, in the same moment as the press | The same                                                                                                                        |
-| 6   | `tells` says how it went, and the step says it               | The same                                                                                                                        |
-| 7   | The answer or the error comes back                           | It hears how it ended, and what the app lets it hear                                                                            |
+|     | A person ([`press`](../src/facade/press.ts))                 | An agent ([`ask`](../src/facade/ask.ts))                                                                                                          |
+| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Whoever knows of something more is asked for it              | The same                                                                                                                                          |
+| 2   | `needs` and `check` are asked. What they say is noted        | `needs`, `check` and `confirm` are asked. What they say stops it                                                                                  |
+| 3   |                                                              | A change that matters and that it knows nothing of stops it before what the rules say. When they say nothing, an action that it has not seen does |
+| 4   | The step begins, and has its name                            | The same                                                                                                                                          |
+| 5   | The app's own function runs, in the same moment as the press | The same                                                                                                                                          |
+| 6   | `tells` says how it went, and the step says it               | The same                                                                                                                                          |
+| 7   | The answer or the error comes back                           | It hears how it ended, and what the app lets it hear                                                                                              |
 
 Steps 4 to 6 are the same code for both ([`start`](../src/facade/wish.ts) and [`go`](../src/facade/go.ts)). A question that needs a [yes](../src/facade/yes.ts) comes back with a function, and that asks for the same again from step 1.
+
+## What an agent reads
+
+A model reads each answer again in every turn that follows, so each word is paid for many times. That is why [`look`](../src/look/look.ts) tells in full what can be done, and only names the rest. It leaves out what a model has no use for: the entries of a step, and its clock. And it has limits, so it stays short in a large app. What it leaves out has to do no harm. So it leaves out only steps that were done, and none that a person has said yes to. And an agent can do nothing that was not told to it in full.
+
+[`turn`](../src/turn/turn.ts) holds the one rule that each app would have to write for itself: when a call did not work, or things are not as the model has seen them, what it had planned after that is not done. And [the answer](../src/actions/heard.ts) says what the model needs before it can go on: by name what its own step has changed, or a new look when that is not enough.
+
+Whoever needs everything, such as your own page, has `list.offers('agent')` and `trail.steps()`.
 
 ## The rules of the record
 

@@ -115,7 +115,7 @@ function session() {
     else if (how < 0.6) (step.noAnswer('nobody knows', changes), (mine.ended = 'no answer'));
     else (step.done(changes), (mine.ended = 'done'));
     // `{}` says: nothing more. So it does not say what nobody has said before.
-    if (how >= 0.35 && !changes) mine.isUntold = true;
+    if (!changes) mine.isUntold = true;
     if (how >= 0.35 && Object.keys(changes ?? {}).length) mine.isUntold = false;
     if (how < 0.35 && !changes) mine.unseen.add('changes'); // something has landed, and nobody says what
     write(mine, changes ?? {});

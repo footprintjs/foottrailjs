@@ -13,7 +13,7 @@ import { coreOf } from './trail.ts';
 export function createActions<State extends object = Record<string, unknown>>(trail: Trail<State>): Actions<State> {
   const core = coreOf(trail);
   const store = createStore();
-  const list: Actions = {
+  return {
     add(name, given) {
       const action = actionOf(name, given as Action);
       store.add(name, action);
@@ -22,10 +22,9 @@ export function createActions<State extends object = Record<string, unknown>>(tr
         remove: () => store.remove(name, action),
       };
     },
-    offers: (by) => (core.before(), offers(core, store, actorOf(by))),
+    offers: (by) => (core.before(), offers(core, store, actorOf(by)).map(({ offer }) => offer)),
     agent: (by = 'agent') => createAgent(core, store, by),
     begin: (name, options) => (core.before(), core.begin(name, { does: store.speaking(name)?.does, ...options })),
     listen: core.listen,
   };
-  return list;
 }

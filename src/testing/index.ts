@@ -27,11 +27,12 @@ export function newCore(options: TrailOptions = {}) {
   return { core, faults, events, refused, rows: core.book.rows };
 }
 
-/** It changes nothing and reads nothing, unless you say so. */
+/** It reads nothing, changes nothing and says so, unless you say something else. */
 export const action = (given: Partial<Action> = {}): Action => ({
   does: 'Sends',
   reads: [],
   writes: [],
   run: () => {},
+  tells: () => ({ changes: {} }),
   ...given,
 });

@@ -1,33 +1,60 @@
-import { createActions, createTrail } from 'foottrailjs';
-
-// Stands for a real model: it gets a text and tools, and answers with the calls that it wants to make.
-// This one sends a name more than it was asked for.
-const model = async (text: string, tools: { name: string }[]) =>
-  text.includes('B-20') ? [] : [{ id: 'call-1', name: tools[0]!.name, input: { order: 'B-20', refund: 30 } }];
+import { createActions, createTrail, type Call, type Confirm } from 'foottrailjs';
+import { system, tools } from './words.ts';
 
 const trail = createTrail();
 const list = createActions(trail);
-list.add('open', {
+const orders = ['A-17', 'B-20'];
+const takes = { type: 'object', properties: { order: { type: 'string' } }, required: ['order'] };
+list.add('open-order', {
   does: 'Opens an order',
-  takes: { type: 'object', properties: { order: { type: 'string' } } },
+  takes,
+  reads: [],
+  writes: ['order'],
+  check: ({ input }) => !orders.includes(input?.order) && `Which order? ${orders.join(' or ')}`, // a model can send anything
   run: ({ order }: { order: string }) => ({ order }), // only what you need: this goes into the state
   tells: (changes) => ({ changes }),
 });
+list.add('send-voucher', {
+  does: 'Sends a voucher of 30 euros for the open order',
+  takes,
+  reads: ['order'],
+  writes: ['voucher'],
+  needs: ({ state }) => !state.order && 'Open an order first',
+  check: ({ state, input }) => input?.order !== state.order && 'Another order is open', // it says which one it means
+  confirm: ({ state }) => `Send 30 euros for ${state.order}?`,
+  run: (_: { order: string }) => 'V-1',
+  tells: (voucher) => ({ changes: { voucher }, say: `Voucher ${voucher} is sent` }),
+});
+
+// Stands for a real model: it gets the whole talk each time, and answers with the calls that it wants to make.
+type ToolCall = { id: string; name: string; input: any };
+const turns: ToolCall[][] = [
+  [{ id: 'call-1', name: 'look', input: {} }],
+  [
+    // It wants two things at once, and sends a name more than it was asked for.
+    { id: 'call-2', name: 'ask', input: { action: 'open-order', input: { order: 'B-20', refund: 30 } } },
+    { id: 'call-3', name: 'ask', input: { action: 'send-voucher', input: { order: 'B-20' } } },
+  ],
+  [{ id: 'call-4', name: 'ask', input: { action: 'send-voucher', input: { order: 'B-20' } } }],
+];
+const model = async (_: { system: string; tools: object[]; talk: object[] }) => turns.shift() ?? [];
+
+const callOf = ({ id, name, input }: ToolCall): Call =>
+  name === 'look'
+    ? { look: String(input.about ?? '') }
+    : { ask: String(input.action), input: input.input, call: String(id) };
+// Stands for a person, and says yes to everything! Show the question in your app here, and wait for the click.
+const saysYes = async (question: readonly unknown[]) => (console.log(...question), true);
+const confirm: Confirm = async (question) => (await saysYes(question)) && 'user';
 
 const agent = list.agent({ kind: 'agent', run: 'run-1' });
-const memory: object[] = []; // a model remembers nothing, so it gets all of it each time
+const talk: object[] = [{ person: 'Please send a voucher for B-20' }]; // a model gets all of it each time
 for (;;) {
-  const { offers, happened, state } = agent.look(); // once, before the model thinks
-  memory.push(...happened); // the next look does not say it again
-  const tools = offers.map(({ action, does, takes }) => ({ name: action, description: does, input_schema: takes }));
-  const calls = await model(JSON.stringify({ offers, state, memory }), tools);
+  const calls = await model({ system, tools, talk });
   if (!calls.length) break;
-  for (const { id, name, input } of calls) {
-    const answer = await agent.ask(name, input, id);
-    memory.push(answer);
-    if (answer.ended !== 'done') break; // the next call was meant for what this one should have done
-  }
+  const answers = await agent.turn(calls.map(callOf), confirm);
+  const texts = answers.map((answer) => JSON.stringify(answer)); // that leaves out what only the app may use
+  talk.push({ calls }, { results: texts.map((text, n) => ({ id: calls[n]!.id, text })) });
+  for (const text of texts) console.log(text.slice(0, 80)); // for this page only the beginning
 }
-console.log(memory.length, memory[0]); // its answer, and then its step in the next look
-console.log(trail.steps()[0]!.by);
-console.log(trail.state()); // the name more is not in it
+for (const { id, by, approved, changed } of trail.steps()) console.log(id, by.call, approved?.kind, changed);

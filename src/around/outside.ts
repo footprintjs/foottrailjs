@@ -5,9 +5,9 @@
  * @param changed Hears when somebody cannot say any more what happened, and when it can again. What happened between the
  * two may be missing.
  */
-import { atOnce, attempt } from '../faults/index.ts';
+import { atOnce, attempt, type OnFault } from '../faults/index.ts';
 
-export function createOutside(onFault: (fault: unknown) => unknown, changed: (isRead: boolean) => void) {
+export function createOutside(onFault: OnFault, changed: (isRead: boolean) => void) {
   /** `isRead`: it could say what happened when it was asked last. */
   const all = new Set<{ readonly look: () => void; isRead: boolean }>();
   let isLooking = false;

@@ -35,7 +35,7 @@ test('whoever waits hears how it went before the answer comes back', () => {
     ended: 'done',
     step: 'send#0',
     say: 'Sent',
-    changed: 'no',
+    changes: {},
   });
   const error = new Error('cut');
   const { heard, answer } = went({ run: breaks(error) });
@@ -64,7 +64,7 @@ test('so it is for a person too, and the listeners hear of it, as they have hear
 test('but when it has changed something already, it did happen', () => {
   const { row, heard } = went({ run: (_, { landed }) => landed({ paid: true }), tells: () => ({ refused: 'Locked' }) });
   assert.deepEqual([row.ended, row.why, row.changed], ['failed', 'Locked', ['paid']]);
-  assert.deepEqual([heard.ended, heard.ended && heard.changed], ['failed', 'yes']);
+  assert.deepEqual([heard.ended, heard.ended && heard.changes], ['failed', 'not known']);
 });
 
 test('what is hidden is hidden in all that the app says', async () => {

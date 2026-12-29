@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Step } from '../steps/index.ts';
-import { never, soon } from '../testing/index.ts';
+import type { Actions } from '../actions/index.ts';
+import { action, never, soon } from '../testing/index.ts';
 import { createActions } from './list.ts';
 import { createTrail } from './trail.ts';
 
@@ -32,6 +33,19 @@ test('a button is a press, and the newest with a name speaks for an agent', () =
       ['user', 'Saves the row'],
     ],
   );
+});
+
+test('a page whose state has a type puts a rule of its own in front of what a library brings', () => {
+  const { trail, list } = desk();
+  const isGone = ({ state }: { readonly state: Readonly<Partial<Desk>> }) => !!state.sent && 'It has gone out';
+  /** The library knows nothing of that type. */
+  const forIt: Pick<Actions, 'add'> = {
+    add: (name, { needs, ...rest }) => list.add(name, { ...rest, needs: (asked) => [needs!(asked), isGone(asked)].flat() }), // prettier-ignore
+  };
+  forIt.add('pick', action({ reads: ['row'], needs: () => 'No row' }));
+  assert.deepEqual(list.offers('user')[0].why, ['No row']);
+  trail.begin('send', { by: 'user' }).done({ sent: true });
+  assert.deepEqual(list.offers('user')[0].why, ['No row', 'It has gone out']);
 });
 
 test('another library says what was done with its own buttons, before the trail goes on', () => {
@@ -82,14 +96,17 @@ test('it says the end when it knows it, and another one when it turns out so', a
   const tells = () => ({ noAnswer: 'Sent off' });
   list.add('send', { does: 'Sends', run: (_, own) => void (step = own), tells });
   agent.look();
-  assert.deepEqual(await agent.ask('send'), { ended: 'no answer', step: 'send#0', why: 'Sent off', changed: 'not known' }); // prettier-ignore
+  assert.deepEqual(await agent.ask('send'), { ended: 'no answer', step: 'send#0', why: 'Sent off', changes: 'not known' }); // prettier-ignore
   step.done({ sent: true });
   assert.equal((await agent.ask('send')).refused, 'gone on');
   const [{ ended }] = agent.look().happened;
   step.failed('taken back', { sent: false });
-  const [{ ended: last, why, entries }] = agent.look().happened;
-  assert.deepEqual([ended, last, why, entries], ['done', 'failed', 'taken back', ['send#0', 'send#1', 'send#2']]);
-  assert.equal(trail.steps().length, 1);
+  const [{ ended: last, why }] = agent.look().happened;
+  assert.deepEqual([ended, last, why], ['done', 'failed', 'taken back']);
+  assert.deepEqual(
+    trail.steps().map(({ entries }) => entries),
+    [['send#0', 'send#1', 'send#2']],
+  );
 });
 
 test('a library that joins later says in one line what stands there', () => {

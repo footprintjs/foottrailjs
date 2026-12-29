@@ -12,8 +12,8 @@ export interface Uses {
  * @param looked The names that its rules have looked at.
  * @param touched The names that have changed. Missing: nobody knows.
  */
-export function matters({ anyTime, reads, writes }: Uses, looked: readonly string[], touched?: readonly string[]) {
+export function matters({ anyTime, reads, writes }: Uses, looked: readonly string[], touched?: ReadonlySet<string>) {
   const uses = anyTime ? [] : reads && writes && [...reads, ...writes, ...looked];
-  if (uses && touched) return uses.some((name) => touched.includes(name));
-  return uses?.length !== 0 && touched?.length !== 0;
+  if (uses && touched) return uses.some((name) => touched.has(name));
+  return uses?.length !== 0 && touched?.size !== 0;
 }

@@ -21,7 +21,7 @@ function tellable({ hiding, onFault }: Core, word: unknown) {
 
 /** @param hear Hears how it went, before the answer comes back. */
 export function go(core: Core, wish: Wish, step: Step, hear?: (heard: Heard) => void): unknown {
-  const { book, onFault } = core;
+  const { book, memory, onFault } = core;
   const { id, done, failed, noAnswer } = step; // before the function has it, as it could write into it
   function ends({ ended, why, changes, say }: How) {
     if (ended === 'refused') {
@@ -33,7 +33,7 @@ export function go(core: Core, wish: Wish, step: Step, hear?: (heard: Heard) => 
     if (ended === 'done') done(changes as object);
     if (ended === 'failed') failed(why, changes as object);
     if (ended === 'no answer') noAnswer(why as string, changes as object);
-    hear?.(heardOf(book.row(id)!, tellable(core, say)));
+    hear?.(heardOf(book.row(id)!, tellable(core, say), memory.state()));
   }
   return follow(() => wish.action.run!(wish.input, step), {
     finished: (answer) => ends(attempt(() => howOf(wish.action.tells?.(answer), book.hasSaid(id)), NO_ANSWER, onFault)),
