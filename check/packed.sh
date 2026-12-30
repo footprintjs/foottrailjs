@@ -29,5 +29,5 @@ node --no-warnings --test 'examples/*.test.ts'
 
 npm install --ignore-scripts --no-audit --no-fund @modelcontextprotocol/sdk@^1.32.0
 mv with-mcp/serve.ts with-mcp/serve.test.ts examples
-node "$here/node_modules/typescript/bin/tsc" -p examples/tsconfig.json
+node "$here/node_modules/typescript/bin/tsc" -p examples/tsconfig.json --skipLibCheck false
 node --no-warnings --test examples/serve.test.ts

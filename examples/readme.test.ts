@@ -12,6 +12,7 @@ for (const [name, guide] of [
   ['order-desk.ts', '../README.md'],
   ['model.ts', '../docs/guide.md'],
   ['chart.ts', '../docs/guide.md'],
+  ['other-tools.ts', '../docs/guide.md'],
   ['go-back.ts', '../docs/guide.md'],
 ])
   test(`${guide} shows ${name} and what it prints`, () => {

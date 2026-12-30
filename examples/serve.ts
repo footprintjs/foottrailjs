@@ -36,11 +36,13 @@ async function welcome() {
 }
 
 const server = createServer(async (request, response) => {
-  // A foreign web page can reach this computer under a name of its own.
-  if (!names.includes(request.headers.host ?? '')) return void response.writeHead(403).end();
+  // This is for programs. A web page can reach this computer too, even under a name of its own, so none gets in.
+  const { host = '', origin } = request.headers;
+  if (origin || !names.includes(host)) return void response.writeHead(403).end();
   const session = request.headers['mcp-session-id'];
   const client = session ? clients.get(String(session)) : await welcome();
-  if (!client) return void response.writeHead(404).end(); // it is over, so this client begins anew
+  // It is over: by the rules of MCP this client has to begin anew.
+  if (!client) return void response.writeHead(404).end();
   await client.handleRequest(request, response);
 });
 // Without the address, everybody in the same network could get in.

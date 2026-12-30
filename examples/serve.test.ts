@@ -51,6 +51,7 @@ test('it lets in the clients of this computer, each with a memory of its own, an
     'this one has not looked yet',
   );
   assert.equal((await second.ask('look')).state.order, 'A-17');
+  assert.equal((await second.ask('ask', { action: 'open-order', input: { order: 20 } })).refused, 'does not fit');
 
   const status = (host: string, headers: OutgoingHttpHeaders = {}, body = '{}') =>
     new Promise((done) => {
@@ -60,10 +61,11 @@ test('it lets in the clients of this computer, each with a memory of its own, an
       asked.on('error', ({ code }: NodeJS.ErrnoException) => done(code)).end(body);
     });
   assert.equal(
-    await status('127.0.0.1', { host: 'evil.example' }),
+    await status('127.0.0.1', { host: `localhost.evil.example:${port}` }),
     403,
     'a web page that has a name for this computer',
   );
+  assert.equal(await status('127.0.0.1', { origin: 'https://evil.example' }), 403, 'a web page says who it is');
   assert.equal(
     await status('127.0.0.1', { 'content-type': 'text/plain' }),
     415,

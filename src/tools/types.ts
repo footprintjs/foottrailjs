@@ -12,7 +12,7 @@ export interface Tool {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Shape;
-  /** What each answer of it looks like. Then a client of MCP gets the answer as data too, beside the text. */
+  /** What each answer of it looks like, also a no. Then a client of MCP gets the answer as data too, beside the text. */
   readonly outputSchema?: Shape;
   /** What a host may let a model do without asking. `look` changes nothing, whatever a model sends. */
   readonly annotations: { readonly readOnlyHint: boolean };
@@ -29,9 +29,10 @@ export interface ToolCall {
 export interface ServedTools {
   readonly system: string;
   readonly tools: readonly Tool[];
-  /** One answer for each call, which JSON can write. `until` ends when nobody waits any more. The promise never rejects. */
+  /** One answer for each call, which JSON can write. Nobody has looked at the call before, and two turns can be at work at
+   * the same time. `until` ends when nobody waits any more. The promise never rejects. */
   turn(calls: readonly ToolCall[], until?: AbortSignal): Promise<readonly unknown[]>;
-  /** Whether a call broke, so that a client of MCP hears of an error. A plain no is none. */
+  /** Whether a call broke, so that a client of MCP hears of an error. A plain no is none, if it fits the `outputSchema`. */
   isError?(answer: unknown): boolean;
 }
 

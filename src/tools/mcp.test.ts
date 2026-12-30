@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { ResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { soon } from '../testing/index.ts';
 import { mcpServer } from './mcp.ts';
 import { TOOLS } from './tools.ts';
@@ -61,7 +62,7 @@ class Rides implements ServedTools {
   readonly #tool = { description: '', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } } as const;
   readonly #shape = { type: 'object', properties: { rows: { type: 'number' } }, required: ['rows'] } as const;
   readonly tools = [
-    { ...this.#tool, name: 'count', outputSchema: this.#shape },
+    { ...this.#tool, name: 'count', outputSchema: this.#shape, table: 'only this library needs to know it' },
     { ...this.#tool, name: 'title' },
   ];
   readonly #answers: Record<string, object> = { count: { rows: 3, show() {} }, title: { title: 'Rides' } };
@@ -72,6 +73,14 @@ class Rides implements ServedTools {
     return this.#answers.count !== answer && this.#answers.title !== answer;
   }
 }
+
+test('a client hears no more of a tool than it has to know, whatever its library keeps there', async () => {
+  const client = await clientOf(new Rides());
+  // `listTools` would drop what it does not know, and so hide what has come.
+  const { tools } = (await client.request({ method: 'tools/list' }, ResultSchema)) as unknown as { tools: object[] };
+  assert.deepEqual(Object.keys(tools[0]), ['name', 'description', 'inputSchema', 'outputSchema', 'annotations']);
+  await client.close();
+});
 
 test('it serves the tools of another library too: what has a shape comes as data as well, and a broken call as an error', async () => {
   const client = await clientOf(new Rides());
