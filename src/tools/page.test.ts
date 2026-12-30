@@ -20,7 +20,7 @@ const calls: unknown[][] = [];
 const served = {
   system: '',
   tools: TOOLS,
-  turn: async (...given: unknown[]) => (calls.push(given), [{ refused: 'x', why: [], yes() {} }]) as never,
+  turn: async (...given: unknown[]) => (calls.push(given), [{ refused: 'x', why: [], yes() {} }]),
 };
 
 test('both tools are there, and a call goes to the agent. What only the app may use stays here', async () => {
@@ -92,4 +92,18 @@ test('nobody can change the tools of others through what the browser gets', asyn
   await putInPage(served, page);
   (there.get('ask')!.inputSchema as unknown as { required: string[] }).required.push('more');
   assert.deepEqual(TOOLS[1].inputSchema.required, ['action']);
+});
+
+test('the tools of another library go into the page too, and answer as they like', async () => {
+  class Rides {
+    readonly system = '';
+    readonly tools = [{ ...TOOLS[0], name: 'count' }];
+    readonly #rows = 3;
+    async turn() {
+      return [{ rows: this.#rows }];
+    }
+  }
+  const { there, page } = browser();
+  await putInPage(new Rides(), page);
+  assert.deepEqual(await there.get('count')!.execute({}), { rows: 3 });
 });

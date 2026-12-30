@@ -1,11 +1,19 @@
 /** What this folder hands out. Only shapes, no code. */
 import type { Answer } from '../actions/index.ts';
 
-/** One tool, as models and MCP know it. `inputSchema` is JSON Schema. */
+/** JSON Schema of an object. */
+interface Shape {
+  readonly type: 'object';
+  readonly [more: string]: unknown;
+}
+
+/** One tool, as models and MCP know it. */
 export interface Tool {
   readonly name: string;
   readonly description: string;
-  readonly inputSchema: { readonly type: 'object'; readonly [more: string]: unknown };
+  readonly inputSchema: Shape;
+  /** What each answer of it looks like. Then a client of MCP gets the answer as data too, beside the text. */
+  readonly outputSchema?: Shape;
   /** What a host may let a model do without asking. `look` changes nothing, whatever a model sends. */
   readonly annotations: { readonly readOnlyHint: boolean };
 }
@@ -17,10 +25,18 @@ export interface ToolCall {
   readonly id?: string;
 }
 
-/** One agent, ready for a model: how to work, its tools, and an answer for each call. */
-export interface AgentTools {
+/** What the doors to MCP and to the page hand on, also for another library: how to work, tools, and an answer for each call. */
+export interface ServedTools {
   readonly system: string;
   readonly tools: readonly Tool[];
+  /** One answer for each call, which JSON can write. `until` ends when nobody waits any more. The promise never rejects. */
+  turn(calls: readonly ToolCall[], until?: AbortSignal): Promise<readonly unknown[]>;
+  /** Whether a call broke, so that a client of MCP hears of an error. A plain no is none. */
+  isError?(answer: unknown): boolean;
+}
+
+/** One agent of a list, ready for a model. */
+export interface AgentTools extends ServedTools {
   /** All that the model wants at once, and an answer for each. They are done in this order, and when the model has to read
    * one first, the rest is `not done`. `until` ends when nobody waits any more: then give the model none of
    * these. The promise never rejects. */

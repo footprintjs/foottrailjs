@@ -136,18 +136,18 @@ There is no timer in it. A step ends when somebody says so.
 
 ## The parts
 
-|                                   |                                                                                                                                              |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list.add(name, action)`          | Names a thing that can be done. Gives back `{ press, remove }`                                                                               |
-| `list.agent()`                    | An agent at work: `{ look, ask, turn }`                                                                                                      |
-| `agentTools(agent, confirm)`      | From `foottrailjs/tools`: the agent ready for a model, `{ system, tools, turn }`. The same [over MCP and in the page](docs/guide.md#a-model) |
-| `list.offers('user')`             | What a person can do now, so that a button can be grey                                                                                       |
-| `list.listen(look)`, `list.begin` | For another library, with buttons of its own                                                                                                 |
-| `trail.steps()`                   | One row for each step: who, what, how it ended, what it has changed and looked at                                                            |
-| `trail.state(entry)`              | How things stood after an entry, or now                                                                                                      |
-| `trail.record(entry)`             | For foottrace: time travel, the way back, slices                                                                                             |
-| `trail.save()`, `openTrail(file)` | Everything as plain data, and back                                                                                                           |
-| `trail.subscribe(listener)`       | Hears of each step, and of each refusal, but for `not done`, the no of a person, and a call that nobody can read                             |
+|                                   |                                                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list.add(name, action)`          | Names a thing that can be done. Gives back `{ press, remove }`                                                                                |
+| `list.agent()`                    | An agent at work: `{ look, ask, turn }`                                                                                                       |
+| `agentTools(agent, confirm)`      | From `foottrailjs/tools`: the agent ready for a model, `{ system, tools, turn }`. The same [over MCP and in the page](docs/guide.md#over-mcp) |
+| `list.offers('user')`             | What a person can do now, so that a button can be grey                                                                                        |
+| `list.listen(look)`, `list.begin` | For another library, with buttons of its own                                                                                                  |
+| `trail.steps()`                   | One row for each step: who, what, how it ended, what it has changed and looked at                                                             |
+| `trail.state(entry)`              | How things stood after an entry, or now                                                                                                       |
+| `trail.record(entry)`             | For foottrace: time travel, the way back, slices                                                                                              |
+| `trail.save()`, `openTrail(file)` | Everything as plain data, and back                                                                                                            |
+| `trail.subscribe(listener)`       | Hears of each step, and of each refusal, but for `not done`, the no of a person, and a call that nobody can read                              |
 
 ## More
 
