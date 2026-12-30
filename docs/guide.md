@@ -246,7 +246,11 @@ No real model has read these very words yet. [One](decisions.md#short-looks-sinc
 
 For something that takes minutes, let the action only start it, with `changes: { report: 'being made' }`. When it is through, begin a step for that, `list.begin('report-is-made', { by: 'system', reads: [] }).done({ report })`, and give your model another turn.
 
-**Over MCP**, for an agent that is no part of your app:
+**One tool for each action** can be made from `offers` too. But that list changes with each look, it holds only 40, and many models take only letters, digits, `_` and `-` in the name of a tool.
+
+### Over MCP
+
+For an agent that is no part of your app:
 
 ```ts
 import { mcpServer } from 'foottrailjs/mcp';
@@ -257,17 +261,22 @@ await server.connect(transport);
 
 It needs `@modelcontextprotocol/sdk` from 1.32 on, which you install yourself. The older ones have known holes. Make one server for each client and keep it, as an agent remembers what it has read. An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
 
-**Over HTTP the version alone is not enough.** Three things are yours:
+**Over HTTP the version alone is not enough**, as whoever reaches the server acts as the agent of your user. Four things are yours:
 
-- **How large a request may be.** A single one can [use up the memory of your server](https://github.com/advisories/GHSA-46jr-4wx8-v453), and up to 4 MiB are let in. Set `maxRequestBodySize` on the transport to what your actions need. Where your app reads the request itself, that option does nothing, so set the limit there. The option `maxToolInputElements` of that notice does not exist for this server.
-- **Who may connect.** Whoever reaches the server acts as the agent of your user. Where your sign-in service makes tokens for other services too, [check that a token was made for yours](https://github.com/advisories/GHSA-rvq5-wwqv-78pq).
-- **What your `check` uses.** With Zod, take 4.6.6 or newer: [an older one](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) can run out of memory over one long list.
+- **How large a request may be.** A single one can [use up the memory of your server](https://github.com/advisories/GHSA-46jr-4wx8-v453), and the transport lets in up to 4 MiB. Set its `maxRequestBodySize` to what your actions need. Where your app reads the request itself, that option does nothing, and the limit there counts. The option `maxToolInputElements` of that notice does not exist for this server.
+- **Which page may reach it.** On the computer of your user and without a sign-in, [a web page that they have open can reach it too](https://github.com/advisories/GHSA-w48q-cv73-mx4w), under a name of its own. So look at the `Host` of each request, such as with `hostHeaderValidation()` of that package.
+- **Who may connect.** Where your sign-in service makes tokens for other services too, [check that a token was made for yours](https://github.com/advisories/GHSA-rvq5-wwqv-78pq).
+- **How long a list may be.** When your `check` uses Zod, take 4.6.6 or newer, and give each list a limit, such as `.max(100)`. Only both together stop [one long list](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) from using up the memory.
+
+**`createMcpExpressApp()` of that package does the first two by itself**, as long as you open it to no other computer: it takes 100 kB at most, and refuses a request under a foreign name.
 
 **Its calls come one by one**, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). And a step can run after one that did not work. So what must be true before a step, its function has to look up by itself, as it runs and in the data of your app: a rule sees only what was told last. Then let `tells` say `refused: 'Save it first'`.
 
 When the client cancels, or waits no longer, the signal that your `confirm` gets ends, and the next look says what was done all the same. **A client that only goes away does not say so over HTTP**: the question stays, and a yes still counts. So call `server.close()` when you know that it has gone: with 1.32 or newer, that ends the signal too.
 
-**In the page**, for an agent that the browser brings (WebMCP, which is a draft, and few browsers have it):
+### In the page
+
+For an agent that the browser brings (WebMCP, which is a draft, and few browsers have it):
 
 ```ts
 import { putInPage, type PageTools } from 'foottrailjs/page';
@@ -278,8 +287,6 @@ const { stop } = await putInPage(agentTools(list.agent(), confirm), page);
 ```
 
 The page has one agent then, whoever calls. So it is for one assistant at a time: a second one could do what only the first has read. After `stop()` it takes no call any more. When nobody waits for a call any more, its open question goes away, as in a [turn](#a-turn). Chrome says so from 153 on. The browser also hears that an answer can hold the words of others, such as a mail that your app shows: nobody here can tell where.
-
-**One tool for each action** can be made from `offers` too. But that list changes with each look, it holds only 40, and many models take only letters, digits, `_` and `-` in the name of a tool.
 
 ## What happens without the list
 
