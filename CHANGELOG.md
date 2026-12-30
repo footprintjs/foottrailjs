@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- **The guide says what is yours to set [over MCP](docs/guide.md#a-model) and HTTP**: how large a request may be, and whose token it is. Before, it sounded as if a new version of the MCP package were enough.
+- **That package has to be 1.32 or newer now.** The older ones have known holes. npm stops an app that is fixed to an older one, also when it never opens `foottrailjs/mcp`. When the app's own range allows a newer one, npm takes that.
+- The guide says that a step can run after one that did not work, and what a function has to look up by itself.
+
 ## 0.3.0
 
 An agent is ready for any model, and no app has to write the tools and the words for it.

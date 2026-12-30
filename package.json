@@ -1,6 +1,6 @@
 {
   "name": "foottrailjs",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "What can be done in an app, and what has happened there, for people and for agents: a foottrace record of each thing that somebody does",
   "license": "MIT",
   "author": "Sanjay Krishna Anbalagan <sanjay@footprintjs.dev>",
@@ -71,7 +71,7 @@
     "foottrace": "^2.1.0 || ^3.1.0 || ^4.0.0"
   },
   "peerDependencies": {
-    "@modelcontextprotocol/sdk": "^1.11.0"
+    "@modelcontextprotocol/sdk": "^1.32.0"
   },
   "peerDependenciesMeta": {
     "@modelcontextprotocol/sdk": {

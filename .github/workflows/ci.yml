@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: ['foottrace@2.1.0', 'foottrace@3.1.0', 'foottrace@4.0.0', '@modelcontextprotocol/sdk@1.11.0']
+        package: ['foottrace@2.1.0', 'foottrace@3.1.0', 'foottrace@4.0.0', '@modelcontextprotocol/sdk@1.32.0']
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

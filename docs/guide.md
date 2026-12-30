@@ -255,7 +255,15 @@ const server = mcpServer(agentTools(list.agent(), confirm), { name: 'orders', ve
 await server.connect(transport);
 ```
 
-It needs `@modelcontextprotocol/sdk`, which you install yourself. It runs with each version from 1.11 on, but take 1.32 or newer: the older ones have known holes. Make one server for each client and keep it, as an agent remembers what it has read. Its calls come one by one, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
+It needs `@modelcontextprotocol/sdk` from 1.32 on, which you install yourself. The older ones have known holes. Make one server for each client and keep it, as an agent remembers what it has read. An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
+
+**Over HTTP the version alone is not enough.** Three things are yours:
+
+- **How large a request may be.** A single one can [use up the memory of your server](https://github.com/advisories/GHSA-46jr-4wx8-v453), and up to 4 MiB are let in. Set `maxRequestBodySize` on the transport to what your actions need. Where your app reads the request itself, that option does nothing, so set the limit there. The option `maxToolInputElements` of that notice does not exist for this server.
+- **Who may connect.** Whoever reaches the server acts as the agent of your user. Where your sign-in service makes tokens for other services too, [check that a token was made for yours](https://github.com/advisories/GHSA-rvq5-wwqv-78pq).
+- **What your `check` uses.** With Zod, take 4.6.6 or newer: [an older one](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) can run out of memory over one long list.
+
+**Its calls come one by one**, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). And a step can run after one that did not work. So what must be true before a step, its function has to look up by itself, as it runs and in the data of your app: a rule sees only what was told last. Then let `tells` say `refused: 'Save it first'`.
 
 When the client cancels, or waits no longer, the signal that your `confirm` gets ends, and the next look says what was done all the same. **A client that only goes away does not say so over HTTP**: the question stays, and a yes still counts. So call `server.close()` when you know that it has gone: with 1.32 or newer, that ends the signal too.
 
