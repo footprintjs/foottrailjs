@@ -256,24 +256,78 @@ For an agent that is no part of your app:
 import { mcpServer } from 'foottrailjs/mcp';
 
 const server = mcpServer(agentTools(list.agent(), confirm), { name: 'orders', version: '1.0.0' });
-await server.connect(transport);
+await server.connect(transport); // yours: stdio, or HTTP
 ```
 
-It needs `@modelcontextprotocol/sdk` from 1.32 on, which you install yourself. The older ones have known holes. Make one server for each client and keep it, as an agent remembers what it has read. An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
+It needs `@modelcontextprotocol/sdk` from 1.32 on, which you install yourself. The older ones have known holes. That package speaks the rules of MCP up to those of 2025-11-25. A client that takes only the newer ones, of 2026-07-28, does not get in. Make one server for each client and keep it, as an agent remembers what it has read. An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
 
 **Over HTTP the version alone is not enough**, as whoever reaches the server acts as the agent of your user. This is yours:
 
-- **Which computer may reach it.** Without a sign-in, open the port to the computer of your user alone: `app.listen(3000, '127.0.0.1')`. Without this address, everybody in the same network can get in, and a look at the `Host` does not stop them.
-- **Which page may reach it.** [A web page that your user has open](https://github.com/advisories/GHSA-w48q-cv73-mx4w) can reach that computer too, under a name of its own. So look at the `Host` of each request, such as with `hostHeaderValidation()` of that package. If you use `cors()`, name your own page in it: `cors()` alone lets in each page.
+- **Which computer may reach it.** Without a sign-in, open the port to the computer of your user alone: `app.listen(3000, '127.0.0.1')`. Without this address, everybody in the same network can get in, and a look at the `Host` (the next point) does not stop them.
+- **Which page may reach it.** [A web page that your user has open](https://github.com/advisories/GHSA-w48q-cv73-mx4w) can reach that computer too, under a name of its own. So look at the `Host` of each request, such as with `hostHeaderValidation()` of that package. By the rules of MCP you look at the `Origin` too, where a browser says which page it is: one that you do not know gets a 403. If you use `cors()`, name your own page in it: `cors()` alone lets in each page.
 - **Whose token it is.** Where your sign-in service makes tokens for other services too, [check that a token was made for yours](https://github.com/advisories/GHSA-rvq5-wwqv-78pq).
 - **How large a request may be.** A single one can [use up the memory of your server](https://github.com/advisories/GHSA-46jr-4wx8-v453), and the transport lets in up to 4 MiB. Set its `maxRequestBodySize` to what your actions need. Where your app reads the request itself, that option does nothing, and the limit there counts. The option `maxToolInputElements` of that notice does not exist for this server.
 - **How long a list may be.** When your `check` uses Zod, take 4.6.6 or newer, and give each list a limit, such as `.max(100)`. Only both together stop [one long list](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) from using up the memory.
 
-**`createMcpExpressApp()` of that package** refuses a request under a foreign name by itself, and takes 100 kB at most. But it opens no port. So the address is yours to name, in `listen`.
+**A whole small server**, for one computer and without a sign-in. The list lives in the same program: this server cannot reach one that lives in [a web page](#in-the-page).
 
-**Its calls come one by one**, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). And a step can run after one that did not work. So let a rule say what has to be true before a step, and let it ask your app itself: `needs: () => note.unsaved() && 'Save it first'`. In `state` it would see only what was told last. A function that waits has to look once more, right before it changes something. Then let `tells` say `{ failed: 'Save it first', changes: {} }`.
+```ts
+/** A whole small server over HTTP, for an agent that is no part of the app. */
+import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createActions, createTrail } from 'foottrailjs';
+import { mcpServer } from 'foottrailjs/mcp';
+import { misfitsOf } from 'foottrailjs/takes';
+import { agentTools } from 'foottrailjs/tools';
 
-When the client cancels, or waits no longer, the signal that your `confirm` gets ends, and the next look says what was done all the same. **A client that only goes away does not say so over HTTP**: the question stays, and a yes still counts. So call `server.close()` when you know that it has gone: that ends the signal too.
+const list = createActions(createTrail());
+const takes = { type: 'object', properties: { order: { type: 'string' } }, required: ['order'] };
+list.add('open-order', {
+  does: 'Opens an order',
+  takes,
+  reads: [],
+  writes: ['order'],
+  check: ({ input }) => misfitsOf(takes, input), // an agent can send anything
+  run: ({ order }: { order: string }) => ({ order }),
+  tells: (changes) => ({ changes }),
+});
+
+const port = Number(process.env.PORT ?? 3000);
+const names = [`localhost:${port}`, `127.0.0.1:${port}`];
+const clients = new Map<string, StreamableHTTPServerTransport>();
+
+/** Each client has an agent of its own and keeps it, as an agent remembers what it has read. */
+async function welcome() {
+  const client = new StreamableHTTPServerTransport({
+    maxRequestBodySize: 100_000,
+    sessionIdGenerator: randomUUID,
+    onsessioninitialized: (id) => void clients.set(id, client),
+    onsessionclosed: (id) => void clients.delete(id),
+  });
+  await mcpServer(agentTools(list.agent()), { name: 'orders', version: '1.0.0' }).connect(client);
+  return client;
+}
+
+const server = createServer(async (request, response) => {
+  // This is for programs. A web page can reach this computer too, even under a name of its own, so none gets in.
+  const { host = '', origin } = request.headers;
+  if (origin || !names.includes(host)) return void response.writeHead(403).end();
+  const session = request.headers['mcp-session-id'];
+  const client = session ? clients.get(String(session)) : await welcome();
+  // It is over: by the rules of MCP this client has to begin anew.
+  if (!client) return void response.writeHead(404).end();
+  await client.handleRequest(request, response);
+});
+// Without the address, everybody in the same network could get in.
+server.listen(port, '127.0.0.1', () => console.log(`An agent can connect to http://localhost:${port}/mcp`));
+```
+
+**`createMcpExpressApp()` of that package** refuses a request under a foreign name by itself, as long as you give it no other `host`, and takes 100 kB at most. But it does not look at the `Origin`, and it opens no port: the address in `listen` stays yours.
+
+**The calls of a client come one by one**, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). And a step can run after one that did not work. So let a rule say what has to be true before a step, and let it ask your app itself: `needs: () => note.unsaved() && 'Save it first'`. In `state` it would see only what was told last. A function that waits has to look once more, right before it changes something, but only for an agent (`step.by.kind === 'agent'`). Then let `tells` say `{ failed: 'Save it first', changes: {} }`. Two at the same time need [a rule for that](#recipes) ("Not twice by mistake").
+
+When the client cancels, or waits no longer, the signal that your `confirm` gets ends, and the next look says what was done all the same. **A client that only goes away does not say so over HTTP**: the question stays, and a yes still counts. So call `server.close()` when you know that it has gone: that ends the signal too. The small server above does not know it, and keeps such a client for as long as it runs.
 
 ### In the page
 
@@ -287,7 +341,65 @@ const page = (document as unknown as { modelContext: PageTools }).modelContext;
 const { stop } = await putInPage(agentTools(list.agent(), confirm), page);
 ```
 
+`putInPage` speaks the form that ran in Chrome 149 and 159. The draft has a new one since December 2026 (`window.toolManager`), which it does not speak yet.
+
 The page has one agent then, whoever calls. So it is for one assistant at a time: a second one could do what only the first has read. Its calls come one by one too, so what stands [above](#over-mcp) about a step after one that did not work holds here as well. After `stop()` it takes no call any more. When nobody waits for a call any more, its open question goes away, as in a [turn](#a-turn). Chrome says so from 153 on. The browser also hears that an answer can hold the words of others, such as a mail that your app shows: nobody here can tell where.
+
+### The tools of another library
+
+`mcpServer` and `putInPage` only hand on. So they take the tools of another library too, such as one for charts:
+
+```ts
+import { misfitsOf } from 'foottrailjs/takes';
+import type { ServedTools, ToolCall } from 'foottrailjs/tools';
+
+const rides = new Map(Object.entries({ Oslo: 12, Bergen: 7 }));
+const inputSchema = { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] } as const;
+
+/** Your own function: it may wait for a server, and it may break. */
+async function count(city: string) {
+  if (!rides.has(city)) throw new Error(`no ${city} in the table rides_2026`);
+  return { rides: rides.get(city) };
+}
+
+async function answer({ name, input }: ToolCall) {
+  const why = name === 'rides' ? misfitsOf(inputSchema, input) : ['There is no such tool'];
+  if (why.length) return { refused: why };
+  try {
+    return await count((input as { city: string }).city);
+  } catch {
+    return { broke: 'The rides cannot be counted now' }; // in words of your own, as a client reads them
+  }
+}
+
+const charts: ServedTools = {
+  system: 'You can count the rides of a city.',
+  tools: [
+    { name: 'rides', description: 'Counts the rides of a city', inputSchema, annotations: { readOnlyHint: true } },
+  ],
+  turn: (calls) => Promise.all(calls.map(answer)), // without `Promise.all`, each answer would arrive as `{}`
+  isError: (said) => Object.hasOwn(said as object, 'broke'),
+};
+
+for (const city of ['Oslo', 5, 'Rome']) console.log(await charts.turn([{ name: 'rides', input: { city } }]));
+```
+
+```text
+[ { rides: 12 } ]
+[ { refused: [ '`input.city` has to be string.' ] } ]
+[ { broke: 'The rides cannot be counted now' } ]
+```
+
+Serve them with `mcpServer(charts, { name: 'charts', version: '1.0.0' })`, or put them into the page with `putInPage(charts, page)`.
+
+- **Nobody looks at a call before `turn` does**: neither at the name of the tool nor at the input.
+- **Of a tool, both doors tell only the parts that the type `Tool` names, each of them whole.** Whatever else your library keeps beside them stays with it.
+- **`turn` gives one answer for each call**, which JSON can write, and never rejects: a client would read the words of the error. So catch what breaks, as above, and answer in words of your own.
+- **Two calls can come at the same time**, each as a `turn` of its own. And its second input, a signal, can end while your function waits for something: so look at it once more before you change anything.
+- **Over MCP**, `isError(answer)` says that a call broke. A tool with an `outputSchema` gives its answer as data too, beside the text. Each answer of it has to fit then, also a no. The door sends one that does not fit all the same, but the official client, once it has read the tools, throws it away, unless `isError` names it.
+- **`putInPage` hands on neither `system` nor `isError` nor an `outputSchema`.** So say in the `description` of each tool what an agent has to know.
+
+**What an agent may do and read there is up to that library.** That it has to look first, and that only a person says yes, comes from `agentTools`, and not from the door. And what your trail hides is hidden only in what comes from the trail.
 
 ## What happens without the list
 

@@ -11,6 +11,8 @@ echo '{ "type": "module" }' >package.json
 npm install --ignore-scripts --no-audit --no-fund ./foottrailjs-*.tgz @types/node@22
 test -s node_modules/foottrailjs/LICENSE
 test -s node_modules/foottrailjs/docs/guide.md
+mkdir with-mcp
+mv examples/serve.ts examples/serve.test.ts with-mcp # all the rest has to work without the package for MCP
 cat >examples/library.ts <<'END'
 import { createActions, createTrail } from 'foottrailjs';
 export const trail = createTrail();
@@ -24,3 +26,8 @@ END
 node "$here/node_modules/typescript/bin/tsc" -p examples/tsconfig.json --skipLibCheck false \
   --noEmit false --declaration --emitDeclarationOnly --outDir types # the types of the package too
 node --no-warnings --test 'examples/*.test.ts'
+
+npm install --ignore-scripts --no-audit --no-fund @modelcontextprotocol/sdk@^1.32.0
+mv with-mcp/serve.ts with-mcp/serve.test.ts examples
+node "$here/node_modules/typescript/bin/tsc" -p examples/tsconfig.json --skipLibCheck false
+node --no-warnings --test examples/serve.test.ts

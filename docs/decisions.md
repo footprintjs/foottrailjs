@@ -45,7 +45,7 @@ One real model (Claude Haiku 5.5) worked in one small app, with version 0.1. It 
 
 ## Ready tools for a model, since 29 December 2026
 
-HCIFootprint and VizFootprint each had tools of their own for an agent, a server of their own, a check of what a model sends, and a way to ask a person. These are the same jobs, twice. Now they stand here, once, and a library only hands over its actions.
+HCIFootprint and VizFootprint each had tools of their own for an agent, a server of their own, a check of what a model sends, and a way to ask a person. These are the same jobs, twice. Now they stand here, once, and a library only hands over its actions, or tools of its own.
 
 | Gone                                                            | Instead                                                               | Why                                                                                                             |
 | --------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -56,6 +56,7 @@ HCIFootprint and VizFootprint each had tools of their own for an agent, a server
 | The input as it came, in the sentence of a question             | `covered(input)` for the sentence, and the call itself for the person | An agent reads the question too, and in a sentence nothing has a name any more by which it could be hidden      |
 | The whole list again with each search and each `now`            | Only what is new or has changed                                       | It was most of what an agent read, and it knew all of it                                                        |
 | A call that nobody waits for any more, and its open question    | `until`, a signal                                                     | A person said yes to an agent that had left                                                                     |
+| A server in each library that has tools of its own              | `ServedTools`: both doors take what has `system`, `tools`, `turn`     | The doors asked for more than they use. And the care for the protocol is the same for each library              |
 | One limit of 1,250 lines for all                                | 1,400 for the core, and one for each of the two folders beside it     | What an app does not open costs it nothing. The core has grown by what stands above, and by nothing for one app |
 
 **Not taken in:** a tool for each action, as the list of tools would change with each page. "Always allow", as only the app can say for whom and how long: [its own rule](guide.md#recipes) says it. And a check of `takes` that comes by itself: a rule of the app calls it, so it can leave it out.
@@ -124,5 +125,5 @@ Each of these would need more code than it is worth.
 
 ## Open
 
-- **One model, four small apps, and tasks of our own** are no proof for yours. The model was Claude Haiku 5.5. In three of the apps it had the ready words of `agentTools` from 0.3.0: a shop, a library with 149 actions, and a dashboard with charts. It searched there, used `looks`, and read `changes` and looks that left something out. It did nearly all of its tasks. The people in them were made up.
-- **`putInPage` ran in two real browsers, Chrome 149 and 159**, called through the browser's own `executeTool`, and by no assistant yet. In Chrome before 153 nobody tells a page that the caller has left, so its question stays open there, and a late yes counts. `mcpServer` ran with a real client of the official package.
+- **One model, four small apps, and tasks of our own** are no proof for yours. The model was Claude Haiku 5.5. In three of the apps it had the ready words of `agentTools` from 0.3.0: a shop, a library with 149 actions, and a dashboard with charts. It searched there, used `looks`, and read `changes` and looks that left something out. It did nearly all of its tasks. The people in them were made up. No model has seen a text yet that was cut.
+- **`putInPage` ran in two real browsers, Chrome 149 and 159**, called through the browser's own `executeTool`, and by no assistant yet. In Chrome before 153 nobody tells a page that the caller has left, so its question stays open there, and a late yes counts. `mcpServer` ran with real clients of the official packages. The newest one came in, as it takes the older rules too. One that takes only the rules of MCP of 2026-07-28 did not.
