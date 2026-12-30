@@ -71,3 +71,17 @@ test('a person can see what is hidden from the model and from the record', async
   assert.deepEqual([shown, paid], [['Pay {"card":"REDACTED"}?', card], [card]]);
   assert.ok(!JSON.stringify([heard, trail.steps(), trail.record()]).includes('4111'));
 });
+
+test('one call at a time, a step can run after one that broke. A rule that asks the app itself holds it back, and no person', async () => {
+  const app = { note: 'mine', kept: 'first' }; // a person has typed, and nobody has told of that yet
+  const list = createActions(createTrail({ start: { note: 'first', kept: 'first' } }));
+  list.add('save', { does: 'Saves the note', reads: ['note'], writes: ['kept'], run: () => { throw new Error('No room'); } }); // prettier-ignore
+  const { press } = list.add('clear', { does: 'Empties the note', reads: ['note'], writes: ['note'], needs: () => app.note !== app.kept && 'Save it first', run: () => void (app.note = ''), tells: () => ({ changes: { note: '' } }) }); // prettier-ignore
+  const { turn } = agentTools(list.agent());
+  await turn([{ name: 'look' }]);
+  assert.partialDeepStrictEqual(await turn([ask('save')]), [{ ended: 'failed' }]);
+  assert.partialDeepStrictEqual(await turn([ask('clear')]), [{ refused: 'not now', why: ['Save it first'] }]);
+  assert.equal(app.note, 'mine');
+  press();
+  assert.equal(app.note, '');
+});

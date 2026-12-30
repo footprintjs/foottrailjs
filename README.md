@@ -7,7 +7,7 @@ Your app goes on as it is. FootTrail stands beside it and does two things:
 
 It is for an app where a person or an agent picks the next step. Where your code picks it, there is a plan, and [footprintjs](https://github.com/footprintjs/footPrint) writes the same kind of record.
 
-> **Status: 0.3, experimental.** Its names and answers can still change with each 0.x version. It has been tried with made-up people and agents. One real model has worked with it [in one small app](docs/decisions.md#short-looks-since-28-december-2026): that was version 0.1, with a small program around it.
+> **Status: 0.3, experimental.** Its names and answers can still change with each 0.x version. It has been tried with made-up people and agents, and with one real model [in four small apps of our own](docs/decisions.md#open).
 
 ```sh
 npm install foottrailjs foottrace

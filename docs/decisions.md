@@ -124,6 +124,5 @@ Each of these would need more code than it is worth.
 
 ## Open
 
-- **One model, one small app, and tasks of our own** are no proof for yours. No model has tried yet: the ready words of `agentTools`, searching, `looks`, `changes` in an answer, a look that leaves something out, and a text that is cut.
+- **One model, four small apps, and tasks of our own** are no proof for yours. The model was Claude Haiku 5.5. In three of the apps it had the ready words of `agentTools` from 0.3.0: a shop, a library with 149 actions, and a dashboard with charts. It searched there, used `looks`, and read `changes` and looks that left something out. It did nearly all of its tasks. The people in them were made up.
 - **`putInPage` ran in two real browsers, Chrome 149 and 159**, called through the browser's own `executeTool`, and by no assistant yet. In Chrome before 153 nobody tells a page that the caller has left, so its question stays open there, and a late yes counts. `mcpServer` ran with a real client of the official package.
-- **The connector of VizFootprint is not released.**

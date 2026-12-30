@@ -2,9 +2,10 @@
 
 ## 0.3.1
 
-- **The guide says what is yours to set [over MCP](docs/guide.md#over-mcp) and HTTP**: how large a request may be, which page may reach the server, and whose token it is. Before, it sounded as if a new version of the MCP package were enough.
+- **The guide says what is yours to set [over MCP](docs/guide.md#over-mcp) and HTTP**: which computer and which page may reach the server, whose token it is, how large a request may be, and how long a list in it. Before, it sounded as if a new version of the MCP package were enough.
 - **That package has to be 1.32 or newer now.** The older ones have known holes. npm stops an app that is fixed to an older one, also when it never opens `foottrailjs/mcp`. When the app's own range allows a newer one, npm takes that.
-- The guide says that a step can run after one that did not work, and what a function has to look up by itself.
+- The guide says that a step can run after one that did not work, and how a rule holds it back.
+- By now a real model has worked with the ready words of `agentTools`. [What that was](docs/decisions.md#open), and what is still open.
 
 ## 0.3.0
 
