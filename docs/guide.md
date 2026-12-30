@@ -242,11 +242,15 @@ send-voucher#1 call-4 user [ 'voucher' ]
 - **The input of an action is an object** here, such as `{ order }`, and no bare text or number.
 - **`misfitsOf(takes, input)`** (`foottrailjs/takes`) says what of an input does not fit its `takes`, for your `check`. It knows types, fixed values, and which parts there have to be or may be. What it does not know, it lets through. What is too large to be looked at as a whole does not fit. No value of the input stands in what it says, as that can be a secret. But it names the parts that nobody takes.
 
-No real model has read these very words yet. [One](decisions.md#short-looks-since-28-december-2026) has worked with words that were nearly these. Those about searching, about `changes`, about what only looks something up and about what may have been done all the same are newer. Before you rely on them, try them with your model and your app.
+One real model, Claude Haiku 5.5, has worked with these very words, in three small apps of our own. That [is no proof for yours](decisions.md#open). So try them with your model and your app before you rely on them.
 
 For something that takes minutes, let the action only start it, with `changes: { report: 'being made' }`. When it is through, begin a step for that, `list.begin('report-is-made', { by: 'system', reads: [] }).done({ report })`, and give your model another turn.
 
-**Over MCP**, for an agent that is no part of your app:
+**One tool for each action** can be made from `offers` too. But that list changes with each look, it holds only 40, and many models take only letters, digits, `_` and `-` in the name of a tool.
+
+### Over MCP
+
+For an agent that is no part of your app:
 
 ```ts
 import { mcpServer } from 'foottrailjs/mcp';
@@ -255,11 +259,25 @@ const server = mcpServer(agentTools(list.agent(), confirm), { name: 'orders', ve
 await server.connect(transport);
 ```
 
-It needs `@modelcontextprotocol/sdk`, which you install yourself. It runs with each version from 1.11 on, but take 1.32 or newer: the older ones have known holes. Make one server for each client and keep it, as an agent remembers what it has read. Its calls come one by one, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
+It needs `@modelcontextprotocol/sdk` from 1.32 on, which you install yourself. The older ones have known holes. Make one server for each client and keep it, as an agent remembers what it has read. An answer waits until the action has ended, and for a person as long as they take. Without a `confirm`, nobody can say yes here, nor in the page.
 
-When the client cancels, or waits no longer, the signal that your `confirm` gets ends, and the next look says what was done all the same. **A client that only goes away does not say so over HTTP**: the question stays, and a yes still counts. So call `server.close()` when you know that it has gone: with 1.32 or newer, that ends the signal too.
+**Over HTTP the version alone is not enough**, as whoever reaches the server acts as the agent of your user. This is yours:
 
-**In the page**, for an agent that the browser brings (WebMCP, which is a draft, and few browsers have it):
+- **Which computer may reach it.** Without a sign-in, open the port to the computer of your user alone: `app.listen(3000, '127.0.0.1')`. Without this address, everybody in the same network can get in, and a look at the `Host` does not stop them.
+- **Which page may reach it.** [A web page that your user has open](https://github.com/advisories/GHSA-w48q-cv73-mx4w) can reach that computer too, under a name of its own. So look at the `Host` of each request, such as with `hostHeaderValidation()` of that package. If you use `cors()`, name your own page in it: `cors()` alone lets in each page.
+- **Whose token it is.** Where your sign-in service makes tokens for other services too, [check that a token was made for yours](https://github.com/advisories/GHSA-rvq5-wwqv-78pq).
+- **How large a request may be.** A single one can [use up the memory of your server](https://github.com/advisories/GHSA-46jr-4wx8-v453), and the transport lets in up to 4 MiB. Set its `maxRequestBodySize` to what your actions need. Where your app reads the request itself, that option does nothing, and the limit there counts. The option `maxToolInputElements` of that notice does not exist for this server.
+- **How long a list may be.** When your `check` uses Zod, take 4.6.6 or newer, and give each list a limit, such as `.max(100)`. Only both together stop [one long list](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) from using up the memory.
+
+**`createMcpExpressApp()` of that package** refuses a request under a foreign name by itself, and takes 100 kB at most. But it opens no port. So the address is yours to name, in `listen`.
+
+**Its calls come one by one**, and nobody can tell whether the model has read the answer before. So here it matters most that [the input says what it is for](#an-agent-at-work). And a step can run after one that did not work. So let a rule say what has to be true before a step, and let it ask your app itself: `needs: () => note.unsaved() && 'Save it first'`. In `state` it would see only what was told last. A function that waits has to look once more, right before it changes something. Then let `tells` say `{ failed: 'Save it first', changes: {} }`.
+
+When the client cancels, or waits no longer, the signal that your `confirm` gets ends, and the next look says what was done all the same. **A client that only goes away does not say so over HTTP**: the question stays, and a yes still counts. So call `server.close()` when you know that it has gone: that ends the signal too.
+
+### In the page
+
+For an agent that the browser brings (WebMCP, which is a draft, and few browsers have it):
 
 ```ts
 import { putInPage, type PageTools } from 'foottrailjs/page';
@@ -269,9 +287,7 @@ const page = (document as unknown as { modelContext: PageTools }).modelContext;
 const { stop } = await putInPage(agentTools(list.agent(), confirm), page);
 ```
 
-The page has one agent then, whoever calls. So it is for one assistant at a time: a second one could do what only the first has read. After `stop()` it takes no call any more. When nobody waits for a call any more, its open question goes away, as in a [turn](#a-turn). Chrome says so from 153 on. The browser also hears that an answer can hold the words of others, such as a mail that your app shows: nobody here can tell where.
-
-**One tool for each action** can be made from `offers` too. But that list changes with each look, it holds only 40, and many models take only letters, digits, `_` and `-` in the name of a tool.
+The page has one agent then, whoever calls. So it is for one assistant at a time: a second one could do what only the first has read. Its calls come one by one too, so what stands [above](#over-mcp) about a step after one that did not work holds here as well. After `stop()` it takes no call any more. When nobody waits for a call any more, its open question goes away, as in a [turn](#a-turn). Chrome says so from 153 on. The browser also hears that an answer can hold the words of others, such as a mail that your app shows: nobody here can tell where.
 
 ## What happens without the list
 

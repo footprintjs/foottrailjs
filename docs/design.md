@@ -13,7 +13,7 @@ HCIFootprint     VizFootprint     an app of your own
               (the record, time travel, the way back)
 ```
 
-An app that uses both HCIFootprint and VizFootprint had to name every action twice, and its agent got two sets of tools and two records that did not know of each other. FootTrail is the one language between them. (The connector of HCIFootprint is released, and the one of VizFootprint is being built.) It knows foottrace, and nothing of pages, charts or models.
+An app that uses both HCIFootprint and VizFootprint had to name every action twice, and its agent got two sets of tools and two records that did not know of each other. FootTrail is the one language between them. (Both have a connector to it, and both connectors are released.) It knows foottrace, and nothing of pages, charts or models.
 
 ## Small parts, and one folder that puts them together
 
