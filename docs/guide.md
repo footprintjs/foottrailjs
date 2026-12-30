@@ -341,6 +341,8 @@ const page = (document as unknown as { modelContext: PageTools }).modelContext;
 const { stop } = await putInPage(agentTools(list.agent(), confirm), page);
 ```
 
+`putInPage` speaks the form that ran in Chrome 149 and 159. The draft has a new one since December 2026 (`window.toolManager`), which it does not speak yet.
+
 The page has one agent then, whoever calls. So it is for one assistant at a time: a second one could do what only the first has read. Its calls come one by one too, so what stands [above](#over-mcp) about a step after one that did not work holds here as well. After `stop()` it takes no call any more. When nobody waits for a call any more, its open question goes away, as in a [turn](#a-turn). Chrome says so from 153 on. The browser also hears that an answer can hold the words of others, such as a mail that your app shows: nobody here can tell where.
 
 ### The tools of another library
@@ -349,37 +351,53 @@ The page has one agent then, whoever calls. So it is for one assistant at a time
 
 ```ts
 import { misfitsOf } from 'foottrailjs/takes';
-import type { ServedTools } from 'foottrailjs/tools';
+import type { ServedTools, ToolCall } from 'foottrailjs/tools';
 
 const rides = new Map(Object.entries({ Oslo: 12, Bergen: 7 }));
 const inputSchema = { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] } as const;
+
+/** Your own function: it may wait for a server, and it may break. */
+async function count(city: string) {
+  if (!rides.has(city)) throw new Error(`no ${city} in the table rides_2026`);
+  return { rides: rides.get(city) };
+}
+
+async function answer({ name, input }: ToolCall) {
+  const why = name === 'rides' ? misfitsOf(inputSchema, input) : ['There is no such tool'];
+  if (why.length) return { refused: why };
+  try {
+    return await count((input as { city: string }).city);
+  } catch {
+    return { broke: 'The rides cannot be counted now' }; // in words of your own, as a client reads them
+  }
+}
 
 const charts: ServedTools = {
   system: 'You can count the rides of a city.',
   tools: [
     { name: 'rides', description: 'Counts the rides of a city', inputSchema, annotations: { readOnlyHint: true } },
   ],
-  turn: async (calls) =>
-    calls.map(({ name, input }) => {
-      const why = name === 'rides' ? misfitsOf(inputSchema, input) : ['There is no such tool'];
-      return why.length ? { refused: why } : { rides: rides.get((input as { city: string }).city) ?? 0 };
-    }),
+  turn: (calls) => Promise.all(calls.map(answer)), // without `Promise.all`, each answer would arrive as `{}`
+  isError: (said) => Object.hasOwn(said as object, 'broke'),
 };
 
-for (const city of ['Oslo', 5]) console.log(await charts.turn([{ name: 'rides', input: { city } }]));
+for (const city of ['Oslo', 5, 'Rome']) console.log(await charts.turn([{ name: 'rides', input: { city } }]));
 ```
 
 ```text
 [ { rides: 12 } ]
 [ { refused: [ '`input.city` has to be string.' ] } ]
+[ { broke: 'The rides cannot be counted now' } ]
 ```
 
+Serve them with `mcpServer(charts, { name: 'charts', version: '1.0.0' })`, or put them into the page with `putInPage(charts, page)`.
+
 - **Nobody looks at a call before `turn` does**: neither at the name of the tool nor at the input.
-- **Of a tool, both doors tell only what the type `Tool` names.** Whatever else your library keeps there stays with it.
-- **`turn` gives one answer for each call**, which JSON can write, and never rejects: a client would get to read the words of the error.
-- **Two calls can come at the same time**, each as a `turn` of its own. And its second input, a signal, can end while your function waits for something: so look at it once more before you change anything. `agentTools` sees to both by itself.
-- **Over MCP**, `isError(answer)` says that a call broke. A tool with an `outputSchema` gives its answer as data too, beside the text. Each answer of it has to fit then, also a no. One that does not never reaches the agent, unless `isError` names it.
-- **In the page** there is no place for `system`, `isError` and `outputSchema`. What an agent has to know stands in the `description` of each tool.
+- **Of a tool, both doors tell only the parts that the type `Tool` names, each of them whole.** Whatever else your library keeps beside them stays with it.
+- **`turn` gives one answer for each call**, which JSON can write, and never rejects: a client would read the words of the error. So catch what breaks, as above, and answer in words of your own.
+- **Two calls can come at the same time**, each as a `turn` of its own. And its second input, a signal, can end while your function waits for something: so look at it once more before you change anything.
+- **Over MCP**, `isError(answer)` says that a call broke. A tool with an `outputSchema` gives its answer as data too, beside the text. Each answer of it has to fit then, also a no. The door sends one that does not fit all the same, but the official client, once it has read the tools, throws it away, unless `isError` names it.
+- **`putInPage` hands on neither `system` nor `isError` nor an `outputSchema`.** So say in the `description` of each tool what an agent has to know.
 
 **What an agent may do and read there is up to that library.** That it has to look first, and that only a person says yes, comes from `agentTools`, and not from the door. And what your trail hides is hidden only in what comes from the trail.
 

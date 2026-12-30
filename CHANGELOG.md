@@ -2,9 +2,9 @@
 
 ## 0.3.2
 
-- **`mcpServer` and `putInPage` take the tools of [another library](docs/guide.md#the-tools-of-another-library) too**: whatever has `system`, `tools` and `turn`, by the new type `ServedTools`. Over MCP, `isError` says that a call broke, and a tool with an `outputSchema` gives its answer as data too. Of a tool, a client hears only what the type `Tool` names. With `agentTools` nothing changes.
+- **`mcpServer` and `putInPage` take the tools of [another library](docs/guide.md#the-tools-of-another-library) too**: whatever has `system`, `tools` and `turn`, by the new type `ServedTools`. Over MCP, `isError` says that a call broke, and a tool with an `outputSchema` gives its answer as data too. Of a tool, a client hears only the parts that the type `Tool` names, each of them whole. With `agentTools` nothing changes.
 - The guide has [a whole small server over HTTP](docs/guide.md#over-mcp), tested with real clients.
-- It also says which rules of MCP `mcpServer` speaks, that a server looks at the `Origin` too, when `createMcpExpressApp()` lets in a foreign name, and that a function looks once more only for an agent.
+- It also says which rules of MCP `mcpServer` speaks, and which form of WebMCP `putInPage` does, that a server looks at the `Origin` too, when `createMcpExpressApp()` lets in a foreign name, and that a function looks once more only for an agent.
 
 ## 0.3.1
 
