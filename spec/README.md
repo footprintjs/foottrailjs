@@ -59,6 +59,7 @@ What the app's own function answers stands in the move that starts it.
 | `entries`  | The names of the entries, in their order                                     |
 | `says`     | Single words in the row of a step. `null`: nothing is said of it             |
 | `states`   | The state after an entry, **as foottrace folds it** from the record          |
+| `statesV5` | On foottrace 5, the same entries with whole lists hidden by a mask           |
 | `behind`   | The way back from a value, **as foottrace finds it**, nearest first          |
 | `refusals` | What the listeners heard: the action, who, which refusal, and why            |
 | `nowhere`  | Texts that stand nowhere: not in the rows, the record or the file            |
