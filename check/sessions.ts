@@ -10,6 +10,7 @@
  */
 import assert from 'node:assert/strict';
 import { flattenCausalDAG, keysReadFromMap, sliceForKey } from 'foottrace';
+import reader from 'foottrace/package.json' with { type: 'json' };
 import { createTrail, openTrail, type Step, type Trail } from '../src/index.ts';
 import { createRandom } from './random.ts';
 
@@ -40,8 +41,23 @@ function valueFor(key: string, state: State): unknown {
   return pick(['', 'A', 'B', `new ${++made}`]);
 }
 /** The same rule as `redact: ['card', 'mail']`, written down a second time and in another way. */
-const asToldOf = (state: State): State =>
-  JSON.parse(JSON.stringify(state), (key, value) => (/(^|\.)(card|mail)$/.test(key) ? 'REDACTED' : value));
+const hidden = (key: string) => /(^|\.)(card|mail)$/.test(key);
+function containsHiddenField(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  return Object.entries(value).some(([name, child]) => hidden(name) || containsHiddenField(child));
+}
+
+/** The written data keeps the scrubbed list. In a replay, Foottrace 5 hides a list with a mask inside it.
+ * Check the field names. The word REDACTED by itself can also be ordinary data. */
+const wholeLists = reader.version.startsWith('5.');
+const asToldOf = (state: State, replay = false): State =>
+  JSON.parse(
+    JSON.stringify(state, (key, value) => {
+      if (hidden(key)) return 'REDACTED';
+      if (replay && wholeLists && Array.isArray(value) && containsHiddenField(value)) return 'REDACTED';
+      return value;
+    }),
+  );
 const own = <Value>(from: Record<string, Value>, key: string) => (Object.hasOwn(from, key) ? from[key] : undefined);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const sorted = (state: object) => Object.fromEntries(Object.entries(state).sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -74,7 +90,7 @@ const total = { steps: 0, entries: 0, overlapped: 0, later: 0, opened: 0, ways: 
 
 function session() {
   const hides = chance(0.5);
-  const told = (state: State) => (hides ? asToldOf(state) : state);
+  const told = (state: State, replay = false) => (hides ? asToldOf(state, replay) : state);
   const start: State = chance(0.5) ? { order: 'A', cart: [] } : {};
   let trail: Trail = createTrail({ start, redact: hides ? ['card', 'mail'] : [] });
   const pages: [string | null, Page][] = [[null, { state: start, writer: {} }]];
@@ -191,7 +207,7 @@ function session() {
   assert.equal(newest(), pages.at(-1)![0]);
 
   for (const [id, { state, writer }] of pages) {
-    assert.deepEqual(sorted(trail.state(id)), sorted(told(state)), `the state after ${id}`);
+    assert.deepEqual(sorted(trail.state(id)), sorted(told(state, true)), `the state after ${id}`);
     const { commitLog, reads } = trail.record(id);
     const keysRead = keysReadFromMap(reads);
     for (const key of Object.keys(writer)) {

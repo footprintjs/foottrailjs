@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { flattenCausalDAG, keysReadFromMap, sliceForKey, stateAt } from 'foottrace';
+import reader from 'foottrace/package.json' with { type: 'json' };
 import { createTrail, openTrail, type SavedTrail, type Step, type Trail } from '../src/index.ts';
 import { createApp, type Move } from './app.ts';
 
@@ -24,10 +25,15 @@ interface Then {
   entries?: string[];
   says?: Record<string, Record<string, unknown>>;
   states?: Record<string, unknown>;
+  statesV5?: Record<string, unknown>;
   behind?: Record<string, string[]>;
   nowhere?: string[];
   refusals?: [action: string, by: string, refused: string, ...why: unknown[]][];
 }
+
+// Pick the expectation from the installed package even when an older-reader job replaces the locked version.
+assert.match(reader.version, /^[2345]\./);
+console.log('Checking saved trails with foottrace', reader.version);
 
 /** A clock that stands still: the time of day can hold the digits of a secret. */
 const now = () => 7;
@@ -85,7 +91,10 @@ function check({ trail, refusals }: Awaited<ReturnType<typeof walk>>, then: Then
     const row = rows.find((each) => each.id === id) as unknown as Record<string, unknown>;
     for (const [what, value] of Object.entries(says)) assert.deepEqual(row[what] ?? null, value, `${id} ${what}`);
   }
-  for (const [id, state] of Object.entries(then.states ?? {})) {
+  const states = then.states ?? {};
+  if (then.statesV5) assert.deepEqual(Object.keys(then.statesV5).sort(), Object.keys(states).sort());
+  const expected = reader.version.startsWith('5.') && then.statesV5 ? then.statesV5 : states;
+  for (const [id, state] of Object.entries(expected)) {
     const record = trail.record(id);
     assert.deepEqual(structuredClone(stateAt(record, record.commitLog.length - 1).state), state, id);
     assert.deepEqual(trail.state(id), state, id);
