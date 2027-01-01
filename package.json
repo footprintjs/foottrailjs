@@ -68,7 +68,7 @@
     "check": "npm run format && npm run typecheck && npm run build && npm run test:coverage && npm run test:examples && npm run spec && npm run sessions && npm run acts"
   },
   "dependencies": {
-    "foottrace": "^2.1.0 || ^3.1.0 || ^4.0.0 || 5.0.0-rc.0"
+    "foottrace": "^2.1.0 || ^3.1.0 || ^4.0.0 || 5.0.0-rc.1"
   },
   "peerDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0"
